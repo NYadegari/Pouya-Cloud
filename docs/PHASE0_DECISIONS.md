@@ -3,12 +3,39 @@
 | Topic | Decision |
 | --- | --- |
 | Required identity | Exactly one of **email** or **phone** |
-| Auth method | OTP to the chosen channel, then code verification |
+| Auth method | OTP to the chosen channel, then code verification (**no password** in Phase 0–4) |
+| Named auth endpoints | `POST /api/auth/register` (new only), `POST /api/auth/login` (existing only), plus `otp/request` + `otp/verify` (find-or-create) |
 | Guest identity | Cookie `pc_sid` (UUID), HttpOnly, SameSite=Lax, Secure in production, max-age 180 days |
 | Auth session | Cookie `pc_token` (JWT HS256), HttpOnly, SameSite=Lax, max-age 30 days |
+| Post-login cookie | Guest profile is **merged**, then `pc_sid` is **rotated** and rebound to the user profile |
 | Digital behavior scope | First-party on-site events only |
-| Post-login merge | Guest `DigitalProfile` + `BehaviorEvent`s merge onto authenticated `User` |
+| Post-login merge | Guest `DigitalProfile` + `BehaviorEvent`s (+ draft `Alert`s) merge onto authenticated `User` |
 | OTP delivery (phone) | **Melipayamak** REST (`BaseServiceNumber` preferred, else `SendSMS`) |
 | OTP delivery (email) | Console stub until email provider is chosen |
 | Melipayamak credentials | `MELIPAYAMAK_USERNAME`, `MELIPAYAMAK_PASSWORD`, plus `MELIPAYAMAK_BODY_ID` **or** `MELIPAYAMAK_FROM` |
 | Database (Phase 0/1) | SQLite via Prisma (swap to PostgreSQL later without redesigning models) |
+
+## Phase 4 — Authorization (locked)
+
+| Topic | Decision |
+| --- | --- |
+| `requireAuth` | Orders, custom orders, alert **activation** / management of active alerts |
+| Public | Catalog browse/search/PDP, base feed, event tracking, alert **draft** create |
+| Soft-gate alerts | Guests may create/edit **draft** alerts; SMS/Email channels enable only after auth via `POST /api/alerts/:id/activate` |
+
+## Phase 5 — Account management (locked)
+
+| Topic | Decision |
+| --- | --- |
+| Profile | `GET/PATCH /api/me` — preferences merge (e.g. displayName) |
+| Identity change | `POST /api/me/identity/request` + `confirm` with OTP; still exactly one of email/phone |
+| Sessions | DB-backed `AuthSession` (JWT `jti`); list / revoke one / revoke-all |
+| Data rights | `GET /api/me/export`, `DELETE /api/me` |
+
+## Phase 6 — Security & quality (locked)
+
+| Topic | Decision |
+| --- | --- |
+| OTP | TTL + max 5 verify attempts + per-destination cooldown + rate limit |
+| Auth logging | Structured JSON logs (`scope: auth`) without codes/secrets |
+| Tests | `npm test` covers OTP helpers + guest→user merge |

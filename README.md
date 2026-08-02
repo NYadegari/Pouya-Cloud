@@ -53,8 +53,30 @@ Without credentials, phone OTP falls back to console in development.
 
 ## Useful API routes
 
+### Auth (Phase 3 — OTP, no password)
 - `POST /api/auth/otp/request` `{ "email": "…" }` or `{ "phone": "…" }`
-- `POST /api/auth/otp/verify` `{ "email"|"phone", "code" }`
-- `GET /api/me`
-- `POST /api/events` `{ "type": "product_viewed", "payload": {} }`
+- `POST /api/auth/otp/verify` `{ "email"|"phone", "code" }` — find-or-create + merge + rotate guest cookie
+- `POST /api/auth/register` `{ "email"|"phone", "code" }` — new accounts only (`409` if exists)
+- `POST /api/auth/login` `{ "email"|"phone", "code" }` — existing accounts only (`404` if missing)
 - `POST /api/auth/logout`
+- `GET /api/me`
+
+### Public (Phase 4)
+- `GET /api/catalog/browse`
+- `GET /api/catalog/search?q=`
+- `GET /api/catalog/products/:idOrSlug`
+- `GET /api/feed`
+- `POST /api/alerts` — draft alert (guest OK)
+- `POST /api/events` `{ "type": "product_viewed", "payload": {} }`
+
+### Protected (Phase 4)
+- `POST /api/orders`, `GET /api/orders` — `requireAuth`
+- `POST /api/custom-orders`, `GET /api/custom-orders` — `requireAuth`
+- `POST /api/alerts/:id/activate` — `requireAuth` (enable SMS/Email)
+
+### Account (Phase 5)
+- `PATCH /api/me` `{ "preferences": { … } }`
+- `POST /api/me/identity/request` + `POST /api/me/identity/confirm`
+- `GET /api/me/sessions`, `DELETE /api/me/sessions/:id`, `POST /api/me/sessions/revoke-all`
+- `GET /api/me/export`, `DELETE /api/me`
+

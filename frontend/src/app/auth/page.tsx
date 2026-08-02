@@ -64,8 +64,9 @@ function AuthForm() {
         channel === "email"
           ? { email: identifier.trim(), code: code.trim() }
           : { phone: identifier.trim(), code: code.trim() };
-      const res = await api.verifyOtp(body);
-      await api.track("otp_verified", { isNew: res.isNew, mode });
+      const res =
+        mode === "signup" ? await api.register(body) : await api.login(body);
+      await api.track("otp_verified", { isNew: res.isNew, mode: res.mode });
       router.push("/");
       router.refresh();
     } catch (err) {

@@ -23,13 +23,20 @@ export async function mergeGuestIntoUser({ userId, guestSessionId }) {
   });
 
   if (!existing) {
-    return prisma.digitalProfile.update({
-      where: { id: guest.id },
-      data: {
-        userId,
-        // keep sessionId so cookie still resolves during this browser life
-      },
-    });
+    await prisma.$transaction([
+      prisma.digitalProfile.update({
+        where: { id: guest.id },
+        data: {
+          userId,
+          // keep sessionId so cookie still resolves during this browser life
+        },
+      }),
+      prisma.behaviorEvent.updateMany({
+        where: { profileId: guest.id },
+        data: { userId },
+      }),
+    ]);
+    return prisma.digitalProfile.findUnique({ where: { userId } });
   }
 
   // Merge JSON blobs (shallow)

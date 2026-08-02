@@ -1,22 +1,31 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { requestOtp, verifyOtpCode } from "../services/otp.js";
 import {
-  findOrCreateUserByDestination,
-  mergeGuestIntoUser,
-} from "../services/merge.js";
-import { signAuthToken } from "../middleware/auth.js";
-import { clearAuthCookie, setAuthCookie } from "../config/cookies.js";
+  requestOtp,
+  verifyOtpCode,
+  normalizeEmail,
+  normalizePhone,
+} from "../services/otp.js";
+import { findOrCreateUserByDestination } from "../services/merge.js";
 import { prisma } from "../db.js";
+import { clearAuthCookie } from "../config/cookies.js";
+import { revokeSessionByJti } from "../middleware/auth.js";
+import { logAuth } from "../services/authLog.js";
+import {
+  establishAuthSession,
+  publicProfile,
+  publicUser,
+} from "../services/session.js";
 
 const router = Router();
 
 const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: Number(process.env.OTP_RATE_LIMIT_MAX || 10),
   standardHeaders: true,
   legacyHeaders: false,
+  message: { error: "Too many auth attempts. Try again later." },
 });
 
 const identifierSchema = z
@@ -28,62 +37,162 @@ const identifierSchema = z
     message: "Provide exactly one of email or phone",
   });
 
+const verifySchema = identifierSchema.extend({
+  code: z.string().min(4).max(8),
+});
+
+function zodNext(err, next) {
+  if (err.name === "ZodError") {
+    err.status = 400;
+    err.message = err.issues?.[0]?.message || "Invalid request";
+  }
+  next(err);
+}
+
+/** Step 1 of OTP login/register: send code */
 router.post("/otp/request", otpLimiter, async (req, res, next) => {
   try {
     const body = identifierSchema.parse(req.body);
     const result = await requestOtp(body);
+    logAuth("otp_requested", {
+      channel: result.channel,
+      destination: result.destination,
+    });
     res.json({
       ok: true,
       message: `Verification code sent via ${result.channel}`,
       ...result,
     });
   } catch (err) {
-    if (err.name === "ZodError") {
-      err.status = 400;
-      err.message = err.issues?.[0]?.message || "Invalid request";
-    }
-    next(err);
+    logAuth("otp_request_failed", { error: err.message, status: err.status });
+    zodNext(err, next);
   }
 });
 
+/**
+ * Unified verify (find-or-create): merge guest, rotate cookie, set JWT.
+ */
 router.post("/otp/verify", otpLimiter, async (req, res, next) => {
   try {
-    const body = identifierSchema
-      .extend({ code: z.string().min(4).max(8) })
-      .parse(req.body);
-
+    const body = verifySchema.parse(req.body);
     const verified = await verifyOtpCode(body);
     const { user, isNew } = await findOrCreateUserByDestination(verified);
-
-    await mergeGuestIntoUser({
-      userId: user.id,
+    const mode = isNew ? "register" : "login";
+    const { guestSessionId, profile } = await establishAuthSession({
+      res,
+      req,
+      user,
       guestSessionId: req.guestSessionId,
-    });
-
-    const token = await signAuthToken(user.id);
-    setAuthCookie(res, token);
-
-    const profile = await prisma.digitalProfile.findFirst({
-      where: { OR: [{ userId: user.id }, { sessionId: req.guestSessionId }] },
+      mode,
     });
 
     res.json({
       ok: true,
+      mode,
       isNew,
       user: publicUser(user),
       profile: publicProfile(profile),
+      guestSessionId,
     });
   } catch (err) {
-    if (err.name === "ZodError") {
-      err.status = 400;
-      err.message = err.issues?.[0]?.message || "Invalid request";
+    logAuth("otp_verify_failed", { error: err.message, status: err.status });
+    zodNext(err, next);
+  }
+});
+
+/** Sign-up: new accounts only */
+router.post("/register", otpLimiter, async (req, res, next) => {
+  try {
+    const body = verifySchema.parse(req.body);
+    const channel = body.email ? "email" : "phone";
+    const destination = body.email
+      ? normalizeEmail(body.email)
+      : normalizePhone(body.phone);
+
+    const existing =
+      channel === "email"
+        ? await prisma.user.findUnique({ where: { email: destination } })
+        : await prisma.user.findUnique({ where: { phone: destination } });
+
+    if (existing) {
+      const err = new Error("Account already exists — use login");
+      err.status = 409;
+      throw err;
     }
-    next(err);
+
+    const verified = await verifyOtpCode(body);
+    const { user, isNew } = await findOrCreateUserByDestination(verified);
+    const { guestSessionId, profile } = await establishAuthSession({
+      res,
+      req,
+      user,
+      guestSessionId: req.guestSessionId,
+      mode: "register",
+    });
+
+    res.status(201).json({
+      ok: true,
+      mode: "register",
+      isNew,
+      user: publicUser(user),
+      profile: publicProfile(profile),
+      guestSessionId,
+    });
+  } catch (err) {
+    logAuth("register_failed", { error: err.message, status: err.status });
+    zodNext(err, next);
+  }
+});
+
+/** Login: existing accounts only */
+router.post("/login", otpLimiter, async (req, res, next) => {
+  try {
+    const body = verifySchema.parse(req.body);
+    const channel = body.email ? "email" : "phone";
+    const destination = body.email
+      ? normalizeEmail(body.email)
+      : normalizePhone(body.phone);
+
+    const user =
+      channel === "email"
+        ? await prisma.user.findUnique({ where: { email: destination } })
+        : await prisma.user.findUnique({ where: { phone: destination } });
+
+    if (!user) {
+      const err = new Error("No account found — use register");
+      err.status = 404;
+      throw err;
+    }
+
+    await verifyOtpCode(body);
+    const { guestSessionId, profile } = await establishAuthSession({
+      res,
+      req,
+      user,
+      guestSessionId: req.guestSessionId,
+      mode: "login",
+    });
+
+    res.json({
+      ok: true,
+      mode: "login",
+      isNew: false,
+      user: publicUser(user),
+      profile: publicProfile(profile),
+      guestSessionId,
+    });
+  } catch (err) {
+    logAuth("login_failed", { error: err.message, status: err.status });
+    zodNext(err, next);
   }
 });
 
 router.post("/logout", async (req, res) => {
+  if (req.authJti) {
+    await revokeSessionByJti(req.authJti);
+  }
   clearAuthCookie(res);
+  logAuth("logout", { userId: req.user?.id || null, jti: req.authJti || null });
   res.json({ ok: true });
 });
 
@@ -94,25 +203,5 @@ router.get("/session", async (req, res) => {
     user: req.user ? publicUser(req.user) : null,
   });
 });
-
-function publicUser(user) {
-  return {
-    id: user.id,
-    email: user.email,
-    phone: user.phone,
-    createdAt: user.createdAt,
-  };
-}
-
-function publicProfile(profile) {
-  if (!profile) return null;
-  return {
-    id: profile.id,
-    sessionId: profile.sessionId,
-    userId: profile.userId,
-    preferences: JSON.parse(profile.preferences || "{}"),
-    affinityScores: JSON.parse(profile.affinityScores || "{}"),
-  };
-}
 
 export default router;

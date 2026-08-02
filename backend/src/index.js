@@ -5,9 +5,15 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import { guestSession } from "./middleware/guestSession.js";
 import { optionalAuth } from "./middleware/auth.js";
+import { ensureCatalogSeed } from "./services/seed.js";
 import authRoutes from "./routes/auth.js";
 import meRoutes from "./routes/me.js";
 import eventsRoutes from "./routes/events.js";
+import ordersRoutes from "./routes/orders.js";
+import customOrdersRoutes from "./routes/customOrders.js";
+import alertsRoutes from "./routes/alerts.js";
+import catalogRoutes from "./routes/catalog.js";
+import feedRoutes from "./routes/feed.js";
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -42,9 +48,19 @@ app.get("/health", (_req, res) => {
 app.use(guestSession);
 app.use(optionalAuth);
 
+// Phase 3 — auth & identity
 app.use("/api/auth", authRoutes);
 app.use("/api/me", meRoutes);
 app.use("/api/events", eventsRoutes);
+
+// Phase 4 — public surfaces
+app.use("/api/catalog", catalogRoutes);
+app.use("/api/feed", feedRoutes);
+
+// Phase 4 — protected / soft-gated
+app.use("/api/orders", ordersRoutes);
+app.use("/api/custom-orders", customOrdersRoutes);
+app.use("/api/alerts", alertsRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
@@ -55,6 +71,19 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
-});
+async function boot() {
+  try {
+    const seed = await ensureCatalogSeed();
+    if (seed.seeded) {
+      console.log(`Catalog seed: inserted ${seed.count} sample products`);
+    }
+  } catch (err) {
+    console.error("Catalog seed failed:", err.message);
+  }
+
+  app.listen(port, () => {
+    console.log(`API listening on http://localhost:${port}`);
+  });
+}
+
+boot();

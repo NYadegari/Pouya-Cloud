@@ -64,6 +64,24 @@ export async function requestOtp({ email, phone }) {
   const code = generateOtp();
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
 
+  // Cooldown: block rapid re-requests for same destination (Phase 6)
+  const cooldownSec = Number(process.env.OTP_REQUEST_COOLDOWN_SEC || 60);
+  const recent = await prisma.otpChallenge.findFirst({
+    where: {
+      channel,
+      destination,
+      createdAt: { gt: new Date(Date.now() - cooldownSec * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (recent) {
+    const err = new Error(
+      `Please wait ${cooldownSec}s before requesting another code`
+    );
+    err.status = 429;
+    throw err;
+  }
+
   await prisma.otpChallenge.create({
     data: {
       channel,
