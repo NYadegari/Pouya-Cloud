@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --ink: #061018;
+  --panel: #0c151c;
+  --line: #1a2a36;
+  --mute: #7f93a8;
+  --accent: #3ecfbf;
+  --accent-dim: #2bb3a4;
+  --warm: #e8c39a;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink text-white antialiased;
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(62, 207, 191, 0.14), transparent),
+    radial-gradient(ellipse 40% 40% at 100% 100%, rgba(232, 195, 154, 0.05), transparent),
+    linear-gradient(165deg, #061018 0%, #0a141c 45%, #071018 100%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .glass {
+    @apply border border-line/80 bg-panel/75 backdrop-blur-2xl;
+  }
+
+  .input-field {
+    @apply w-full rounded-2xl border border-line bg-ink/80 px-4 py-3.5 text-sm
+      outline-none transition placeholder:text-mute/50
+      focus:border-accent/50 focus:ring-2 focus:ring-accent/20;
+  }
+
+  .btn-primary {
+    @apply w-full rounded-2xl bg-accent py-3.5 text-sm font-semibold text-ink
+      transition hover:bg-accent-dim active:scale-[0.99] disabled:opacity-55;
+  }
+
+  .btn-ghost {
+    @apply rounded-2xl border border-line px-4 py-2.5 text-sm text-mute
+      transition hover:border-accent/40 hover:text-white;
+  }
+}
+
+@layer utilities {
+  .animate-in {
+    animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-in-delay {
+    animation: rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
