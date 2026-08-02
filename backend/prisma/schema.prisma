@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  phone     String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile DigitalProfile?
+  events  BehaviorEvent[]
+}
+
+/// Guest or authenticated first-party profile (cookie-backed while guest)
+model DigitalProfile {
+  id             String   @id @default(cuid())
+  sessionId      String?  @unique
+  userId         String?  @unique
+  preferences    String   @default("{}") // JSON
+  affinityScores String   @default("{}") // JSON
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user   User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events BehaviorEvent[]
+}
+
+model BehaviorEvent {
+  id         String   @id @default(cuid())
+  type       String
+  payload    String   @default("{}") // JSON
+  occurredAt DateTime @default(now())
+  sessionHint String?
+
+  userId    String?
+  profileId String?
+
+  user    User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  profile DigitalProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  @@index([sessionHint])
+  @@index([profileId])
+  @@index([userId])
+}
+
+model OtpChallenge {
+  id          String   @id @default(cuid())
+  channel     String // email | phone
+  destination String // normalized email or phone
+  codeHash    String
+  attempts    Int      @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([destination, channel])
+}
