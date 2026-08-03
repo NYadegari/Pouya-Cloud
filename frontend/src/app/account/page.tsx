@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { ShopHeader } from "@/components/ShopHeader";
 
 type SessionRow = {
   id: string;
@@ -14,6 +15,13 @@ type SessionRow = {
   current: boolean;
 };
 
+type Completeness = {
+  complete: boolean;
+  missing: string[];
+  required: string[];
+  optional: string[];
+};
+
 type Me = {
   authenticated: boolean;
   guestSessionId: string;
@@ -21,10 +29,21 @@ type Me = {
     id: string;
     email: string | null;
     phone: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    address: string | null;
+    postalCode: string | null;
+    landline: string | null;
   } | null;
-  profile: {
-    preferences: Record<string, unknown>;
-  } | null;
+  profileCompleteness: Completeness | null;
+};
+
+const MISSING_LABELS: Record<string, string> = {
+  firstName: "نام",
+  lastName: "نام خانوادگی",
+  address: "آدرس",
+  postalCode: "کد پستی",
+  phone: "شماره موبایل",
 };
 
 export default function AccountPage() {
@@ -34,21 +53,44 @@ export default function AccountPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [displayName, setDisplayName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [landline, setLandline] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [address, setAddress] = useState("");
+
   const [identity, setIdentity] = useState("");
   const [identityChannel, setIdentityChannel] = useState<"email" | "phone">(
     "phone"
   );
   const [identityCode, setIdentityCode] = useState("");
   const [identityStep, setIdentityStep] = useState<"idle" | "code">("idle");
-  const [busy, setBusy] = useState(false);
+
+  const missingLabels = useMemo(() => {
+    const missing = me?.profileCompleteness?.missing || [];
+    return missing.map((k) => MISSING_LABELS[k] || k);
+  }, [me]);
+
+  function fillForm(data: Me) {
+    setFirstName(data.user?.firstName || "");
+    setLastName(data.user?.lastName || "");
+    setPhone(data.user?.phone || "");
+    setEmail(data.user?.email || "");
+    setLandline(data.user?.landline || "");
+    setPostalCode(data.user?.postalCode || "");
+    setAddress(data.user?.address || "");
+  }
 
   async function load() {
     setLoading(true);
     try {
       const data = await api.me();
       setMe(data);
-      setDisplayName(String(data.profile?.preferences?.displayName || ""));
+      fillForm(data);
       setError(null);
       if (data.authenticated) {
         const s = await api.listSessions();
@@ -71,14 +113,39 @@ export default function AccountPage() {
     router.refresh();
   }
 
-  async function savePrefs(e: FormEvent) {
+  async function saveProfile(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setInfo(null);
     try {
-      await api.updatePreferences({ displayName: displayName.trim() });
-      setInfo("ترجیحات ذخیره شد.");
-      await load();
+      const payload: Record<string, string | null> = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        address: address.trim(),
+        postalCode: postalCode.trim(),
+        phone: phone.trim(),
+        landline: landline.trim() || null,
+      };
+      if (email.trim()) payload.email = email.trim();
+      else payload.email = null;
+
+      const res = await api.updateProfile(payload);
+      setMe((prev) =>
+        prev
+          ? {
+              ...prev,
+              user: res.user,
+              profileCompleteness: res.profileCompleteness,
+            }
+          : prev
+      );
+      fillForm({ ...me!, user: res.user, profileCompleteness: res.profileCompleteness });
+      setInfo(
+        res.profileCompleteness?.complete
+          ? "اطلاعات حساب کامل شد و ذخیره گردید."
+          : "ذخیره شد. هنوز چند فیلد اجباری ناقص است."
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "ذخیره ناموفق بود");
     } finally {
@@ -115,11 +182,22 @@ export default function AccountPage() {
         identityChannel === "email"
           ? { email: identity.trim(), code: identityCode.trim() }
           : { phone: identity.trim(), code: identityCode.trim() };
-      await api.confirmIdentityChange(body);
+      const res = await api.confirmIdentityChange(body);
       setIdentityStep("idle");
       setIdentity("");
       setIdentityCode("");
-      setInfo("هویت حساب به‌روز شد.");
+      setInfo("هویت تأیید و ذخیره شد.");
+      setMe((prev) =>
+        prev
+          ? {
+              ...prev,
+              user: res.user,
+              profileCompleteness: res.profileCompleteness,
+            }
+          : prev
+      );
+      if (res.user?.phone) setPhone(res.user.phone);
+      if (res.user?.email) setEmail(res.user.email);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "تأیید ناموفق بود");
@@ -155,19 +233,7 @@ export default function AccountPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
-          <a href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
-              P
-            </span>
-            <span className="font-display text-sm font-semibold">Pouya Cloud</span>
-          </a>
-          <a href="/" className="text-sm text-mute hover:text-white">
-            بازگشت به فروشگاه
-          </a>
-        </div>
-      </header>
+      <ShopHeader active="account" />
 
       <main className="mx-auto max-w-lg space-y-5 px-5 py-12">
         {loading && <p className="text-sm text-mute">در حال بارگذاری…</p>}
@@ -194,39 +260,130 @@ export default function AccountPage() {
 
         {!loading && me?.authenticated && (
           <>
-            <div className="glass animate-in shadow-soft rounded-[28px] p-8">
-              <h1 className="text-2xl font-semibold">حساب من</h1>
-              <dl className="mt-6 space-y-4 text-sm">
-                <div className="flex justify-between gap-3 border-b border-line/60 pb-3">
-                  <dt className="text-mute">ایمیل</dt>
-                  <dd dir="ltr">{me.user?.email || "—"}</dd>
-                </div>
-                <div className="flex justify-between gap-3 border-b border-line/60 pb-3">
-                  <dt className="text-mute">موبایل</dt>
-                  <dd dir="ltr">{me.user?.phone || "—"}</dd>
-                </div>
-              </dl>
+            {me.profileCompleteness && !me.profileCompleteness.complete && (
+              <div className="animate-in rounded-[24px] border border-amber-500/35 bg-amber-500/10 px-5 py-4">
+                <p className="text-sm font-semibold text-amber-200">
+                  اطلاعات حساب ناقص است
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-amber-100/80">
+                  برای ثبت سفارش و تجربهٔ کامل فروشگاه، لطفاً اطلاعات زیر را کامل
+                  کنید
+                  {missingLabels.length > 0
+                    ? `: ${missingLabels.join("، ")}`
+                    : "."}
+                </p>
+              </div>
+            )}
 
-              <form onSubmit={savePrefs} className="mt-6 space-y-3">
+            {me.profileCompleteness?.complete && (
+              <div className="rounded-[24px] border border-accent/30 bg-accent/5 px-5 py-3 text-sm text-accent">
+                اطلاعات ضروری حساب کامل است.
+              </div>
+            )}
+
+            <div className="glass animate-in shadow-soft rounded-[28px] p-7 sm:p-8">
+              <h1 className="text-2xl font-semibold">تکمیل اطلاعات حساب</h1>
+              <p className="mt-2 text-sm text-mute">
+                موبایل اجباری است؛ ایمیل و تلفن ثابت اختیاری‌اند.
+              </p>
+
+              <form onSubmit={saveProfile} className="mt-6 space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block space-y-2">
+                    <span className="text-xs text-mute">نام *</span>
+                    <input
+                      required
+                      className="input-field"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="نگار"
+                    />
+                  </label>
+                  <label className="block space-y-2">
+                    <span className="text-xs text-mute">نام خانوادگی *</span>
+                    <input
+                      required
+                      className="input-field"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="یادگاری"
+                    />
+                  </label>
+                </div>
+
                 <label className="block space-y-2">
-                  <span className="text-xs text-mute">نام نمایشی</span>
+                  <span className="text-xs text-mute">شماره موبایل *</span>
                   <input
-                    className="input-field"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="مثلاً نگار"
+                    required
+                    dir="ltr"
+                    className="input-field text-left"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0912…"
+                    inputMode="tel"
                   />
                 </label>
+
+                <label className="block space-y-2">
+                  <span className="text-xs text-mute">ایمیل (اختیاری)</span>
+                  <input
+                    dir="ltr"
+                    className="input-field text-left"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    type="email"
+                  />
+                </label>
+
+                <label className="block space-y-2">
+                  <span className="text-xs text-mute">تلفن ثابت (اختیاری)</span>
+                  <input
+                    dir="ltr"
+                    className="input-field text-left"
+                    value={landline}
+                    onChange={(e) => setLandline(e.target.value)}
+                    placeholder="021…"
+                    inputMode="tel"
+                  />
+                </label>
+
+                <label className="block space-y-2">
+                  <span className="text-xs text-mute">کد پستی *</span>
+                  <input
+                    required
+                    dir="ltr"
+                    className="input-field text-left"
+                    value={postalCode}
+                    onChange={(e) =>
+                      setPostalCode(e.target.value.replace(/\D/g, "").slice(0, 10))
+                    }
+                    placeholder="۱۰ رقم"
+                    inputMode="numeric"
+                  />
+                </label>
+
+                <label className="block space-y-2">
+                  <span className="text-xs text-mute">آدرس *</span>
+                  <textarea
+                    required
+                    className="input-field min-h-[96px] resize-y"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="استان، شهر، خیابان، پلاک، واحد…"
+                  />
+                </label>
+
                 <button disabled={busy} className="btn-primary">
-                  ذخیره ترجیحات
+                  {busy ? "در حال ذخیره…" : "ذخیره اطلاعات"}
                 </button>
               </form>
             </div>
 
             <div className="glass rounded-[28px] p-8">
-              <h2 className="text-lg font-semibold">تغییر ایمیل / موبایل</h2>
+              <h2 className="text-lg font-semibold">تأیید موبایل / ایمیل با OTP</h2>
               <p className="mt-1 text-sm text-mute">
-                طبق قوانین فاز ۰، هویت حساب فقط یکی از ایمیل یا موبایل است.
+                برای عوض کردن امن موبایل یا ایمیل، کد تأیید بفرستید.
               </p>
               {identityStep === "idle" ? (
                 <form onSubmit={requestIdentity} className="mt-5 space-y-3">
@@ -271,7 +428,7 @@ export default function AccountPage() {
                     placeholder="کد ۶ رقمی"
                   />
                   <button disabled={busy} className="btn-primary">
-                    تأیید و جایگزینی هویت
+                    تأیید هویت
                   </button>
                 </form>
               )}
@@ -318,7 +475,7 @@ export default function AccountPage() {
               </button>
             </div>
 
-            <div className="glass rounded-[28px] p-8 space-y-3">
+            <div className="glass space-y-3 rounded-[28px] p-8">
               <button onClick={exportData} className="btn-ghost w-full">
                 دانلود خروجی دادهٔ حساب
               </button>

@@ -86,10 +86,16 @@ export async function establishAuthSession({
 }
 
 export function publicUser(user) {
+  if (!user) return null;
   return {
     id: user.id,
     email: user.email,
     phone: user.phone,
+    firstName: user.firstName || null,
+    lastName: user.lastName || null,
+    address: user.address || null,
+    postalCode: user.postalCode || null,
+    landline: user.landline || null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

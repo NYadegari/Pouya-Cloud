@@ -12,6 +12,11 @@ import {
 } from "../services/otp.js";
 import { publicProfile, publicUser } from "../services/session.js";
 import { logAuth } from "../services/authLog.js";
+import {
+  getProfileCompleteness,
+  isIranMobile,
+  isIranPostalCode,
+} from "../services/profile.js";
 
 const router = Router();
 
@@ -25,6 +30,13 @@ const identityLimiter = rateLimit({
 
 const patchSchema = z.object({
   preferences: z.record(z.string(), z.any()).optional(),
+  firstName: z.string().trim().min(1).max(80).optional(),
+  lastName: z.string().trim().min(1).max(80).optional(),
+  address: z.string().trim().min(5).max(500).optional(),
+  postalCode: z.string().trim().optional(),
+  landline: z.string().trim().max(20).optional().nullable(),
+  phone: z.string().trim().min(8).optional(),
+  email: z.string().email().optional().nullable(),
 });
 
 const identitySchema = z
@@ -73,6 +85,9 @@ router.get("/", async (req, res, next) => {
       guestSessionId: req.guestSessionId,
       user: req.user ? publicUser(req.user) : null,
       profile: publicProfile(profile),
+      profileCompleteness: req.user
+        ? getProfileCompleteness(req.user)
+        : null,
       recentEvents: recentEvents.map((e) => ({
         id: e.id,
         type: e.type,
@@ -85,39 +100,112 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-/** Phase 5 — update preferences (shallow merge) */
+/** Update profile fields and/or preferences */
 router.patch("/", requireAuth, async (req, res, next) => {
   try {
     const body = patchSchema.parse(req.body || {});
-    if (!body.preferences || typeof body.preferences !== "object") {
-      const err = new Error("preferences object is required");
+    const hasProfileField = [
+      "firstName",
+      "lastName",
+      "address",
+      "postalCode",
+      "landline",
+      "phone",
+      "email",
+    ].some((k) => body[k] !== undefined);
+    const hasPrefs = body.preferences && typeof body.preferences === "object";
+
+    if (!hasProfileField && !hasPrefs) {
+      const err = new Error(
+        "Provide preferences and/or profile fields (firstName, lastName, address, postalCode, phone, …)"
+      );
       err.status = 400;
       throw err;
     }
 
-    const existing = await prisma.digitalProfile.findUnique({
+    const data = {};
+    if (body.firstName !== undefined) data.firstName = body.firstName;
+    if (body.lastName !== undefined) data.lastName = body.lastName;
+    if (body.address !== undefined) data.address = body.address;
+    if (body.postalCode !== undefined) {
+      if (!isIranPostalCode(body.postalCode)) {
+        const err = new Error("کد پستی باید ۱۰ رقم باشد");
+        err.status = 400;
+        throw err;
+      }
+      data.postalCode = body.postalCode.trim();
+    }
+    if (body.landline !== undefined) {
+      data.landline = body.landline ? String(body.landline).trim() : null;
+    }
+    if (body.phone !== undefined) {
+      const phone = normalizePhone(body.phone);
+      if (!isIranMobile(phone)) {
+        const err = new Error("شماره موبایل معتبر نیست (مثل 09121234567)");
+        err.status = 400;
+        throw err;
+      }
+      const clash = await prisma.user.findFirst({
+        where: { phone, NOT: { id: req.user.id } },
+      });
+      if (clash) {
+        const err = new Error("این شماره موبایل قبلاً ثبت شده است");
+        err.status = 409;
+        throw err;
+      }
+      data.phone = phone;
+    }
+    if (body.email !== undefined) {
+      if (body.email === null || body.email === "") {
+        data.email = null;
+      } else {
+        const email = normalizeEmail(body.email);
+        const clash = await prisma.user.findFirst({
+          where: { email, NOT: { id: req.user.id } },
+        });
+        if (clash) {
+          const err = new Error("این ایمیل قبلاً ثبت شده است");
+          err.status = 409;
+          throw err;
+        }
+        data.email = email;
+      }
+    }
+
+    let user = req.user;
+    if (Object.keys(data).length > 0) {
+      user = await prisma.user.update({
+        where: { id: req.user.id },
+        data,
+      });
+    }
+
+    let profile = await prisma.digitalProfile.findUnique({
       where: { userId: req.user.id },
     });
-    const prev = existing
-      ? JSON.parse(existing.preferences || "{}")
-      : {};
-    const merged = { ...prev, ...body.preferences };
 
-    const profile = await prisma.digitalProfile.upsert({
-      where: { userId: req.user.id },
-      create: {
-        userId: req.user.id,
-        sessionId: req.guestSessionId,
-        preferences: JSON.stringify(merged),
-      },
-      update: {
-        preferences: JSON.stringify(merged),
-      },
-    });
+    if (hasPrefs) {
+      const prev = profile ? JSON.parse(profile.preferences || "{}") : {};
+      const merged = { ...prev, ...body.preferences };
+      profile = await prisma.digitalProfile.upsert({
+        where: { userId: req.user.id },
+        create: {
+          userId: req.user.id,
+          sessionId: req.guestSessionId,
+          preferences: JSON.stringify(merged),
+        },
+        update: {
+          preferences: JSON.stringify(merged),
+        },
+      });
+    }
 
+    const completeness = getProfileCompleteness(user);
     res.json({
       ok: true,
+      user: publicUser(user),
       profile: publicProfile(profile),
+      profileCompleteness: completeness,
     });
   } catch (err) {
     zodNext(err, next);
@@ -185,11 +273,11 @@ router.post("/identity/confirm", requireAuth, identityLimiter, async (req, res, 
       throw err;
     }
 
-    // Keep exactly one primary identity channel (Phase 0 rule)
+    // Phone + email can coexist; phone is required for profile completeness
     const data =
       verified.channel === "email"
-        ? { email: verified.destination, phone: null }
-        : { phone: verified.destination, email: null };
+        ? { email: verified.destination }
+        : { phone: verified.destination };
 
     const user = await prisma.user.update({
       where: { id: req.user.id },
@@ -202,7 +290,11 @@ router.post("/identity/confirm", requireAuth, identityLimiter, async (req, res, 
       destination: verified.destination,
     });
 
-    res.json({ ok: true, user: publicUser(user) });
+    res.json({
+      ok: true,
+      user: publicUser(user),
+      profileCompleteness: getProfileCompleteness(user),
+    });
   } catch (err) {
     zodNext(err, next);
   }

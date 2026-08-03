@@ -8,11 +8,16 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String?  @unique
-  phone     String?  @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  email      String?  @unique
+  phone      String?  @unique
+  firstName  String?
+  lastName   String?
+  address    String?
+  postalCode String?
+  landline   String? // optional landline / ثابت
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   profile       DigitalProfile?
   events        BehaviorEvent[]

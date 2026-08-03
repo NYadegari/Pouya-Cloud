@@ -27,8 +27,11 @@
 
 | Topic | Decision |
 | --- | --- |
-| Profile | `GET/PATCH /api/me` — preferences merge (e.g. displayName) |
-| Identity change | `POST /api/me/identity/request` + `confirm` with OTP; still exactly one of email/phone |
+| Profile | `GET/PATCH /api/me` — preferences + shipping profile fields |
+| Required profile | `firstName`, `lastName`, `address`, `postalCode` (10 digits), **`phone` (mandatory)** |
+| Optional profile | `email`, `landline` (تلفن ثابت) |
+| Completeness | `profileCompleteness` on `/api/me`; warn in Account UI when incomplete |
+| Identity change | `POST /api/me/identity/request` + `confirm` with OTP; phone and email may coexist |
 | Sessions | DB-backed `AuthSession` (JWT `jti`); list / revoke one / revoke-all |
 | Data rights | `GET /api/me/export`, `DELETE /api/me` |
 
