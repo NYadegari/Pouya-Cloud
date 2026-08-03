@@ -1,118 +1,256 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { ShopHeader } from "@/components/ShopHeader";
+import { ProductCard } from "@/components/ProductCard";
+import type {
+  Category,
+  Product,
+  SearchInterpretation,
+} from "@/lib/format";
 
-type Me = {
-  authenticated: boolean;
-  user: { id: string; email: string | null; phone: string | null } | null;
-};
+const EXAMPLE_QUERIES = [
+  "مک‌بوک ایر دانشجویی زیر ۸۰ میلیون",
+  "آیفون سامسونگ یا شیائومی زیر ۳۰ تومن",
+  "ایرپادز پرو نویزکنسلینگ",
+  "گلکسی S25 اولترا",
+];
 
 export default function ShopPage() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [category, setCategory] = useState<string>("");
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const [total, setTotal] = useState(0);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [interpretation, setInterpretation] =
+    useState<SearchInterpretation | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
+
+  const loadProducts = useCallback(
+    async (opts?: { q?: string; category?: string }) => {
+      const q = (opts?.q ?? query).trim();
+      const cat = opts?.category !== undefined ? opts.category : category;
+      setLoading(true);
+      setError(null);
+      try {
+        if (q) {
+          await api.track("smart_search", { q, category: cat || null });
+          const data = await api.smartSearch(q, {
+            category: cat || undefined,
+            limit: 36,
+          });
+          setProducts(data.products || []);
+          setTotal(data.total ?? data.products?.length ?? 0);
+          setAnswer(data.answer || null);
+          setInterpretation(data.interpretation || null);
+          setMethod(data.method || "rag+vector");
+        } else {
+          const data = await api.browse({
+            category: cat || undefined,
+            limit: 200,
+          });
+          setProducts(data.products || []);
+          setTotal(data.total ?? data.products?.length ?? 0);
+          setAnswer(null);
+          setInterpretation(null);
+          setMethod(null);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "بارگذاری فروشگاه ناموفق بود");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [query, category]
+  );
 
   useEffect(() => {
     (async () => {
       try {
         await api.track("shop_viewed", { path: "/" });
-        const data = await api.me();
-        setMe(data);
+        const [me, cats] = await Promise.all([
+          api.me().catch(() => null),
+          api.categories().catch(() => ({ categories: [] })),
+        ]);
+        if (me?.authenticated) {
+          const label =
+            me.user?.firstName || me.user?.phone || me.user?.email || null;
+          setGreeting(label);
+        }
+        setCategories(cats.categories || []);
       } catch {
-        setMe(null);
-      } finally {
-        setLoading(false);
+        /* guest ok */
       }
+      await loadProducts({ q: "", category: "" });
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const name = me?.user?.phone || me?.user?.email || null;
+  async function onSearch(e: FormEvent) {
+    e.preventDefault();
+    await loadProducts();
+  }
+
+  async function runExample(example: string) {
+    setQuery(example);
+    setCategory("");
+    await loadProducts({ q: example, category: "" });
+  }
+
+  async function selectCategory(key: string) {
+    const next = category === key ? "" : key;
+    setCategory(next);
+    await loadProducts({ category: next });
+  }
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
-          <a href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
-              P
-            </span>
-            <span className="font-display text-sm font-semibold tracking-wide">
-              Pouya Cloud
-            </span>
-          </a>
-          <nav className="flex items-center gap-3 text-sm">
-            <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
-              فروشگاه
-            </span>
-            {me?.authenticated ? (
-              <>
-                <a href="/account" className="text-mute transition hover:text-white">
-                  حساب من
-                </a>
-              </>
-            ) : (
-              <>
-                <a href="/auth" className="text-mute transition hover:text-white">
-                  ورود
-                </a>
-                <a
-                  href="/auth?mode=signup"
-                  className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-accent-dim"
-                >
-                  ثبت‌نام
-                </a>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+      <ShopHeader active="shop" />
 
-      <main className="mx-auto flex max-w-5xl flex-col items-center px-5 py-20 text-center sm:py-28">
-        <div className="animate-in max-w-lg">
-          {loading ? (
-            <p className="text-sm text-mute">در حال بارگذاری…</p>
-          ) : me?.authenticated ? (
-            <>
-              <p className="mb-3 text-sm font-medium text-accent">خوش آمدید</p>
-              <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-                سلام{name ? "،" : ""}{" "}
-                {name ? (
-                  <span className="text-mute" dir="ltr">
-                    {name}
-                  </span>
-                ) : null}
-              </h1>
-              <p className="mt-5 text-base leading-relaxed text-mute">
-                فروشگاه پویا کلود به‌زودی اینجا پر از محصول می‌شود. فعلاً فقط
-                می‌خواستیم بگوییم سلام!
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-                سلام
-              </h1>
-              <p className="mt-5 text-base leading-relaxed text-mute">
-                به فروشگاه پویا کلود خوش آمدید. برای تجربه کامل، وارد حساب شوید
-                یا ثبت‌نام کنید.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href="/auth"
-                  className="rounded-2xl bg-accent px-6 py-3 text-sm font-semibold text-ink transition hover:bg-accent-dim"
-                >
-                  ورود
-                </a>
-                <a
-                  href="/auth?mode=signup"
-                  className="btn-ghost"
-                >
-                  ثبت‌نام
-                </a>
-              </div>
-            </>
-          )}
+      <main className="mx-auto max-w-5xl px-5 py-8 sm:py-10">
+        <section className="animate-in mb-8 max-w-2xl">
+          <p className="mb-2 text-sm font-medium text-accent">فروشگاه پویا کلود</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            {greeting ? `سلام ${greeting}` : "کشف محصول"}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">
+            جست‌وجوی هوشمند با وکتور و RAG — جملهٔ خودمانی بنویس؛ فیلتر قیمت و دسته
+            استخراج می‌شود و نتایج مرتبط برمی‌گردد.
+          </p>
+        </section>
+
+        <form onSubmit={onSearch} className="animate-in-delay mb-3 flex gap-3">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="مثلاً: مک‌بوک ایر دانشجویی زیر ۸۰ میلیون"
+            className="input-field flex-1"
+          />
+          <button
+            type="submit"
+            className="shrink-0 rounded-2xl bg-accent px-5 py-3.5 text-sm font-semibold text-ink transition hover:bg-accent-dim"
+          >
+            جست‌وجوی هوشمند
+          </button>
+        </form>
+
+        <div className="mb-6 flex flex-wrap gap-2">
+          {EXAMPLE_QUERIES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => runExample(ex)}
+              className="rounded-full border border-line/70 bg-panel/40 px-3 py-1 text-[11px] text-mute transition hover:border-accent/40 hover:text-white"
+            >
+              {ex}
+            </button>
+          ))}
         </div>
+
+        {categories.length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => selectCategory("")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                !category
+                  ? "bg-accent text-ink"
+                  : "border border-line/80 bg-panel/50 text-mute hover:border-accent/40 hover:text-white"
+              }`}
+            >
+              همه
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => selectCategory(c.key)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  category === c.key
+                    ? "bg-accent text-ink"
+                    : "border border-line/80 bg-panel/50 text-mute hover:border-accent/40 hover:text-white"
+                }`}
+              >
+                {c.label}
+                <span className="mr-1 opacity-70" dir="ltr">
+                  ({c.count})
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {answer && (
+          <div className="mb-4 rounded-[22px] border border-accent/25 bg-accent/5 px-4 py-3 text-sm leading-7 text-accent">
+            {answer}
+          </div>
+        )}
+
+        {interpretation?.chips && interpretation.chips.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-2">
+            {interpretation.chips.map((chip) => (
+              <span
+                key={`${chip.type}-${chip.value}`}
+                className="rounded-full border border-line/80 bg-panel/60 px-3 py-1 text-[11px] text-mute"
+              >
+                {chip.label}
+              </span>
+            ))}
+            {method && (
+              <span className="rounded-full border border-line/50 px-3 py-1 text-[11px] text-mute/70" dir="ltr">
+                {method}
+              </span>
+            )}
+          </div>
+        )}
+
+        {!loading && !error && (
+          <p className="mb-4 text-xs text-mute">
+            {total.toLocaleString("fa-IR")} محصول
+            {category
+              ? ` در «${categories.find((c) => c.key === category)?.label || category}»`
+              : ""}
+            {query.trim() ? ` برای جست‌وجوی هوشمند` : ""}
+          </p>
+        )}
+
+        {error && (
+          <p className="mb-4 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </p>
+        )}
+
+        {loading ? (
+          <p className="text-sm text-mute">در حال بازیابی معنایی…</p>
+        ) : products.length === 0 ? (
+          <div className="glass rounded-[24px] px-6 py-10 text-center text-sm text-mute">
+            محصولی پیدا نشد.
+            <button
+              type="button"
+              className="mt-4 block w-full text-accent hover:underline"
+              onClick={() => {
+                setQuery("");
+                setCategory("");
+                setAnswer(null);
+                setInterpretation(null);
+                loadProducts({ q: "", category: "" });
+              }}
+            >
+              بازگشت به همه محصولات
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );

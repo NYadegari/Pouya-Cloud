@@ -25,6 +25,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ preferences }),
     }),
+  updateProfile: (body) =>
+    request("/api/me", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   requestIdentityChange: (body) =>
     request("/api/me/identity/request", {
       method: "POST",
@@ -70,12 +75,35 @@ export const api = {
       body: JSON.stringify({ type, payload }),
     }),
 
+  categories: () => request("/api/catalog/categories"),
   browse: (params = {}) => {
-    const q = new URLSearchParams(params).toString();
+    const entries = Object.entries(params).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ""
+    );
+    const q = new URLSearchParams(
+      Object.fromEntries(entries.map(([k, v]) => [k, String(v)]))
+    ).toString();
     return request(`/api/catalog/browse${q ? `?${q}` : ""}`);
   },
-  search: (query) =>
-    request(`/api/catalog/search?q=${encodeURIComponent(query || "")}`),
+  search: (query, params = {}) => {
+    const sp = new URLSearchParams();
+    if (query) sp.set("q", query);
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
+    });
+    const q = sp.toString();
+    return request(`/api/catalog/search${q ? `?${q}` : ""}`);
+  },
+  /** Natural-language RAG + vector search */
+  smartSearch: (query, params = {}) => {
+    const sp = new URLSearchParams();
+    if (query) sp.set("q", query);
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
+    });
+    const q = sp.toString();
+    return request(`/api/catalog/smart-search${q ? `?${q}` : ""}`);
+  },
   product: (idOrSlug) => request(`/api/catalog/products/${idOrSlug}`),
   feed: () => request("/api/feed"),
 
