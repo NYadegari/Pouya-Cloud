@@ -63,7 +63,9 @@ Without credentials, phone OTP falls back to console in development.
 
 ### Public (Phase 4)
 - `GET /api/catalog/browse`
-- `GET /api/catalog/search?q=`
+- `GET /api/catalog/search?q=` (default: RAG + vector; `mode=keyword` for exact)
+- `GET /api/catalog/smart-search?q=` (natural-language intent + vector retrieval)
+- `GET /api/catalog/categories`
 - `GET /api/catalog/products/:idOrSlug`
 - `GET /api/feed`
 - `POST /api/alerts` — draft alert (guest OK)

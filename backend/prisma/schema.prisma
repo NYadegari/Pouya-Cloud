@@ -102,6 +102,10 @@ model Product {
   source      String   @default("owned") // owned | external
   category    String?
   brand       String?
+  /// JSON float[] embedding for semantic / RAG search (SQLite stand-in for pgvector)
+  embedding       String?
+  embeddingModel  String?
+  embeddingText   String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

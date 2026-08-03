@@ -6,6 +6,7 @@ import morgan from "morgan";
 import { guestSession } from "./middleware/guestSession.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { ensureCatalogSeed } from "./services/seed.js";
+import { ensureProductEmbeddings } from "./services/embeddingService.js";
 import authRoutes from "./routes/auth.js";
 import meRoutes from "./routes/me.js";
 import eventsRoutes from "./routes/events.js";
@@ -79,6 +80,15 @@ async function boot() {
     }
   } catch (err) {
     console.error("Catalog seed failed:", err.message);
+  }
+
+  try {
+    const emb = await ensureProductEmbeddings();
+    console.log(
+      `Embeddings: ${emb.updated} updated / ${emb.total} total (${emb.model})`
+    );
+  } catch (err) {
+    console.error("Embedding sync failed:", err.message);
   }
 
   app.listen(port, () => {
