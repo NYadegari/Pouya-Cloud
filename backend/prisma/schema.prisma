@@ -164,3 +164,12 @@ model Alert {
   @@index([sessionId])
   @@index([status])
 }
+
+/// Separate staff account for catalog admin panel (username + password)
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

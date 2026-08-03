@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import { guestSession } from "./middleware/guestSession.js";
 import { optionalAuth } from "./middleware/auth.js";
+import { optionalAdmin, ensureAdminSeed } from "./middleware/adminAuth.js";
 import { ensureCatalogSeed } from "./services/seed.js";
 import { ensureProductEmbeddings } from "./services/embeddingService.js";
 import authRoutes from "./routes/auth.js";
@@ -15,6 +16,7 @@ import customOrdersRoutes from "./routes/customOrders.js";
 import alertsRoutes from "./routes/alerts.js";
 import catalogRoutes from "./routes/catalog.js";
 import feedRoutes from "./routes/feed.js";
+import adminRoutes from "./routes/admin.js";
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -48,6 +50,7 @@ app.get("/health", (_req, res) => {
 
 app.use(guestSession);
 app.use(optionalAuth);
+app.use(optionalAdmin);
 
 // Phase 3 — auth & identity
 app.use("/api/auth", authRoutes);
@@ -62,6 +65,9 @@ app.use("/api/feed", feedRoutes);
 app.use("/api/orders", ordersRoutes);
 app.use("/api/custom-orders", customOrdersRoutes);
 app.use("/api/alerts", alertsRoutes);
+
+// Admin panel API
+app.use("/api/admin", adminRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
@@ -80,6 +86,15 @@ async function boot() {
     }
   } catch (err) {
     console.error("Catalog seed failed:", err.message);
+  }
+
+  try {
+    const admin = await ensureAdminSeed();
+    if (admin.seeded) {
+      console.log(`Admin seed: created user «${admin.username}»`);
+    }
+  } catch (err) {
+    console.error("Admin seed failed:", err.message);
   }
 
   try {

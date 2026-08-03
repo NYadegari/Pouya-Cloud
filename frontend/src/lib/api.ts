@@ -124,4 +124,37 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // Admin panel
+  adminLogin: (body) =>
+    request("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminLogout: () => request("/api/admin/logout", { method: "POST" }),
+  adminMe: () => request("/api/admin/me"),
+  adminMeta: () => request("/api/admin/meta"),
+  adminProducts: (params = {}) => {
+    const entries = Object.entries(params).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ""
+    );
+    const q = new URLSearchParams(
+      Object.fromEntries(entries.map(([k, v]) => [k, String(v)]))
+    ).toString();
+    return request(`/api/admin/products${q ? `?${q}` : ""}`);
+  },
+  adminCreateProduct: (body) =>
+    request("/api/admin/products", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminUpdateProduct: (id, body) =>
+    request(`/api/admin/products/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  adminDeleteProduct: (id) =>
+    request(`/api/admin/products/${id}`, { method: "DELETE" }),
+  adminReindex: () =>
+    request("/api/admin/products/reindex", { method: "POST" }),
 };

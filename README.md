@@ -71,7 +71,12 @@ Without credentials, phone OTP falls back to console in development.
 - `POST /api/alerts` — draft alert (guest OK)
 - `POST /api/events` `{ "type": "product_viewed", "payload": {} }`
 
-### Protected (Phase 4)
+### Admin
+- `POST /api/admin/login` — username + password
+- `POST /api/admin/logout`
+- `GET /api/admin/me`
+- `GET /api/admin/products` / `POST` / `PATCH` / `DELETE`
+- UI: `/admin/login` and `/admin`
 - `POST /api/orders`, `GET /api/orders` — `requireAuth`
 - `POST /api/custom-orders`, `GET /api/custom-orders` — `requireAuth`
 - `POST /api/alerts/:id/activate` — `requireAuth` (enable SMS/Email)
