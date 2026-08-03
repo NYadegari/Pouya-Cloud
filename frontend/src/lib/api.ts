@@ -1,20 +1,34 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+  const timeoutMs = options.timeoutMs ?? 45000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const { timeoutMs: _t, ...fetchOpts } = options;
+    const res = await fetch(`${API_URL}${path}`, {
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(fetchOpts.headers || {}),
+      },
+      ...fetchOpts,
+      signal: controller.signal,
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data;
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("پاسخ سرور طول کشید. دوباره تلاش کنید.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return data;
 }
 
 export const api = {
@@ -102,7 +116,9 @@ export const api = {
       if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
     });
     const q = sp.toString();
-    return request(`/api/catalog/smart-search${q ? `?${q}` : ""}`);
+    return request(`/api/catalog/smart-search${q ? `?${q}` : ""}`, {
+      timeoutMs: 40000,
+    });
   },
   product: (idOrSlug) => request(`/api/catalog/products/${idOrSlug}`),
   feed: () => request("/api/feed"),

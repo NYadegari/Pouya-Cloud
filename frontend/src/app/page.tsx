@@ -39,7 +39,8 @@ export default function ShopPage() {
       setError(null);
       try {
         if (q) {
-          await api.track("smart_search", { q, category: cat || null });
+          // don't block search on analytics
+          api.track("smart_search", { q, category: cat || null }).catch(() => {});
           const data = await api.smartSearch(q, {
             category: cat || undefined,
             limit: 36,

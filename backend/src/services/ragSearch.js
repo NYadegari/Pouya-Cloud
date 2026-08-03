@@ -2,11 +2,11 @@ import { CATEGORY_META } from "./seed.js";
 import { parseIntentLocal } from "./intentParser.js";
 import { parseIntentOpenAI, openaiConfigured } from "./openaiClient.js";
 import {
-  ensureProductEmbeddings,
   embedQuery,
   loadEmbeddedCatalog,
 } from "./embeddingService.js";
 import { cosineSimilarity } from "./vectorMath.js";
+import { prisma } from "../db.js";
 
 function labelFor(category) {
   return CATEGORY_META.find((c) => c.key === category)?.labelFa || category;
@@ -67,8 +67,20 @@ async function resolveIntent(rawQuery, uiCategory) {
   const local = parseIntentLocal(rawQuery, uiCategory);
   if (!openaiConfigured()) return local;
 
+  // GapGPT chat is often slow; keep search snappy with local intent first.
+  // Optional LLM enrichment only if it returns within a short window.
+  const enrichMs = Number(process.env.OPENAI_CHAT_TIMEOUT_MS || 4000);
   try {
-    const llm = await parseIntentOpenAI(rawQuery, uiCategory);
+    const llm = await Promise.race([
+      parseIntentOpenAI(rawQuery, uiCategory),
+      new Promise((_, reject) =>
+        setTimeout(() => {
+          const err = new Error("intent timeout");
+          err.code = "TIMEOUT";
+          reject(err);
+        }, enrichMs)
+      ),
+    ]);
     return {
       ...local,
       ...llm,
@@ -88,7 +100,7 @@ async function resolveIntent(rawQuery, uiCategory) {
     };
   } catch (err) {
     console.warn("OpenAI intent fallback to rules:", err.message);
-    return local;
+    return { ...local, source: "rules-fallback" };
   }
 }
 
@@ -119,17 +131,34 @@ export async function ragSearch({
     };
   }
 
-  await ensureProductEmbeddings();
+  // Local intent is instant; LLM enrich + embed in parallel with short caps
+  const localIntent = parseIntentLocal(rawQuery, uiCategory || null);
+  const [intent, embedResult] = await Promise.all([
+    resolveIntent(rawQuery, uiCategory || null),
+    embedQuery(localIntent.rewrittenQuery || rawQuery),
+  ]);
 
-  const intent = await resolveIntent(rawQuery, uiCategory || null);
-  const embedText = intent.rewrittenQuery || rawQuery;
-  const { vector: qVec, model } = await embedQuery(embedText);
-  const catalog = await loadEmbeddedCatalog();
+  const qVec = embedResult.vector;
+  const model = embedResult.model;
+  const degraded = Boolean(embedResult.degraded);
+  let catalog = await loadEmbeddedCatalog();
 
-  let scored = catalog.map(({ product, vector }) => ({
-    product,
-    score: cosineSimilarity(qVec, vector),
-  }));
+  // If query embedding fell back to a different model/dim, score by keywords only
+  const dimsOk =
+    catalog.length > 0 &&
+    qVec?.length &&
+    catalog[0].vector?.length === qVec.length;
+
+  if (!dimsOk) {
+    const products = await prisma.product.findMany();
+    catalog = products.map((product) => ({ product, vector: null }));
+  }
+
+  let scored = catalog.map(({ product, vector }) => {
+    let score = 0;
+    if (dimsOk && vector) score = cosineSimilarity(qVec, vector);
+    return { product, score };
+  });
 
   // Soft category boost before hard filter if category inferred
   if (intent.category) {
@@ -177,7 +206,7 @@ export async function ragSearch({
       )
       .map(({ product, vector }) => ({
         product,
-        score: cosineSimilarity(qVec, vector),
+        score: dimsOk && vector ? cosineSimilarity(qVec, vector) : 0,
       }))
       .sort((a, b) => b.score - a.score);
     scored = relaxed;
@@ -188,11 +217,15 @@ export async function ragSearch({
   }
 
   const top = scored
-    .filter((r) => r.score >= minScore || intent.category)
+    .filter((r) => r.score >= minScore || intent.category || intent.keywords?.length)
     .slice(0, Math.min(limit, 60));
 
   const products = top.map((r) => serializeProduct(r.product, r.score));
   const answer = buildRagAnswer(intent, products);
+
+  let method = "rag+local-vector";
+  if (openaiConfigured() && dimsOk && !degraded) method = "rag+openai-vector";
+  else if (openaiConfigured()) method = "rag+hybrid-fallback";
 
   return {
     ok: true,
@@ -203,9 +236,10 @@ export async function ragSearch({
       ...intent,
       chips: enrichChips(intent),
       embeddingModel: model,
+      degraded: degraded || !dimsOk || undefined,
     },
     answer,
-    method: openaiConfigured() ? "rag+openai-vector" : "rag+local-vector",
+    method,
   };
 }
 

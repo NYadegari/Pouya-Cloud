@@ -22,20 +22,29 @@ export function activeEmbedModel() {
 
 export async function embedQuery(text) {
   if (openaiConfigured()) {
-    const [vec] = await embedOpenAI([text]);
-    return { vector: vec, model: openaiEmbedModel() };
+    try {
+      const [vec] = await embedOpenAI([text]);
+      return { vector: vec, model: openaiEmbedModel() };
+    } catch (err) {
+      console.warn("Query embed fallback to local:", err.message);
+      return { vector: embedLocal(text), model: LOCAL_EMBED_MODEL, degraded: true };
+    }
   }
   return { vector: embedLocal(text), model: LOCAL_EMBED_MODEL };
 }
 
 export async function embedDocuments(texts) {
   if (openaiConfigured()) {
-    // batch in chunks of 50
+    // Small batches — GapGPT / proxies often 502 on large embedding payloads
+    const batchSize = Number(process.env.OPENAI_EMBED_BATCH || 8);
     const out = [];
-    for (let i = 0; i < texts.length; i += 50) {
-      const chunk = texts.slice(i, i + 50);
+    for (let i = 0; i < texts.length; i += batchSize) {
+      const chunk = texts.slice(i, i + batchSize);
       const vecs = await embedOpenAI(chunk);
       out.push(...vecs);
+      if (i + batchSize < texts.length) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
     }
     return { vectors: out, model: openaiEmbedModel() };
   }
@@ -48,6 +57,7 @@ export async function embedDocuments(texts) {
 /**
  * Ensure every product has an embedding for the active model.
  * Local model is instant; OpenAI runs in batches on first boot.
+ * Saves progress per batch so a mid-run failure does not lose work.
  */
 export async function ensureProductEmbeddings({ force = false } = {}) {
   const model = activeEmbedModel();
@@ -64,23 +74,34 @@ export async function ensureProductEmbeddings({ force = false } = {}) {
     return { updated: 0, model, total: products.length };
   }
 
-  const texts = need.map((p) =>
-    productEmbedText(p, labelFor(p.category))
-  );
-  const { vectors } = await embedDocuments(texts);
+  let updated = 0;
+  const batchSize = openaiConfigured()
+    ? Number(process.env.OPENAI_EMBED_BATCH || 8)
+    : need.length;
 
-  for (let i = 0; i < need.length; i++) {
-    await prisma.product.update({
-      where: { id: need[i].id },
-      data: {
-        embedding: JSON.stringify(vectors[i]),
-        embeddingModel: model,
-        embeddingText: texts[i],
-      },
-    });
+  for (let i = 0; i < need.length; i += batchSize) {
+    const slice = need.slice(i, i + batchSize);
+    const texts = slice.map((p) =>
+      productEmbedText(p, labelFor(p.category))
+    );
+    const { vectors } = await embedDocuments(texts);
+    for (let j = 0; j < slice.length; j++) {
+      await prisma.product.update({
+        where: { id: slice[j].id },
+        data: {
+          embedding: JSON.stringify(vectors[j]),
+          embeddingModel: model,
+          embeddingText: texts[j],
+        },
+      });
+      updated += 1;
+    }
+    console.log(
+      `Embeddings progress: ${updated}/${need.length} (${model})`
+    );
   }
 
-  return { updated: need.length, model, total: products.length };
+  return { updated, model, total: products.length };
 }
 
 export async function loadEmbeddedCatalog() {

@@ -2,9 +2,9 @@ import { CATEGORY_META } from "./seed.js";
 import { normalize } from "./localEmbedder.js";
 
 const CATEGORY_ALIASES = [
-  { key: "laptops", words: ["لپتاپ", "لپ تاپ", "لپ‌تاپ", "نوت بوک", "نوت‌بوک", "notebook", "laptop", "اولترابوک", "مک‌بوک", "مک بوک", "macbook"] },
+  { key: "laptops", words: ["لپتاپ", "لپ تاپ", "لپ‌تاپ", "نوت بوک", "نوت‌بوک", "notebook", "laptop", "اولترابوک", "مک‌بوک", "مک بوک", "macbook", "مکبوک"] },
   { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco"] },
-  { key: "tablets", words: ["تبلت", "آیپد", "ipad", "تب سامسونگ", "galaxy tab"] },
+  { key: "tablets", words: ["تبلت", "آیپد", "ایپد", "ipad", "تب سامسونگ", "galaxy tab", "پد"] },
   { key: "audio", words: ["هدفون", "ایرفون", "اسپیکر", "میکروفون", "ساندبار", "هدست", "صوتی", "ایرپاد", "airpods", "بادز", "buds"] },
   { key: "wearables", words: ["ساعت هوشمند", "اسمارت واچ", "بند تناسب", "پوشیدنی", "فیتنس", "اپل واچ", "apple watch", "گلکسی واچ"] },
   { key: "tv", words: ["تلویزیون", "تی وی", "tv", "qled", "oled"] },
