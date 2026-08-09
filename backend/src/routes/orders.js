@@ -5,6 +5,36 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
+export const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "fulfilled",
+  "cancelled",
+];
+
+export const ORDER_STATUS_META = {
+  pending: {
+    label: "در انتظار تأیید",
+    step: 1,
+    description: "سفارش ثبت شد و منتظر بررسی است.",
+  },
+  confirmed: {
+    label: "تأیید شده",
+    step: 2,
+    description: "سفارش تأیید شد و در حال آماده‌سازی است.",
+  },
+  fulfilled: {
+    label: "تحویل / تکمیل",
+    step: 3,
+    description: "سفارش تکمیل یا ارسال شده است.",
+  },
+  cancelled: {
+    label: "لغو شده",
+    step: -1,
+    description: "این سفارش لغو شده است.",
+  },
+};
+
 const createOrderSchema = z.object({
   items: z
     .array(
@@ -16,6 +46,38 @@ const createOrderSchema = z.object({
     .min(1),
   note: z.string().max(500).optional(),
 });
+
+function serializeOrder(order) {
+  const meta = ORDER_STATUS_META[order.status] || {
+    label: order.status,
+    step: 0,
+    description: "",
+  };
+  const timeline = ["pending", "confirmed", "fulfilled"].map((key) => {
+    const m = ORDER_STATUS_META[key];
+    const currentStep = meta.step;
+    let state = "upcoming";
+    if (order.status === "cancelled") {
+      state = key === "pending" ? "done" : "skipped";
+    } else if (currentStep > m.step) state = "done";
+    else if (currentStep === m.step) state = "current";
+    return { key, label: m.label, state };
+  });
+
+  return {
+    id: order.id,
+    status: order.status,
+    statusLabel: meta.label,
+    statusDescription: meta.description,
+    timeline,
+    total: order.total,
+    currency: order.currency,
+    items: JSON.parse(order.items || "[]"),
+    note: order.note,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  };
+}
 
 /** Place order for owned in-stock products — auth required */
 router.post("/", requireAuth, async (req, res, next) => {
@@ -55,6 +117,8 @@ router.post("/", requireAuth, async (req, res, next) => {
         unitPrice: product.price,
         quantity: item.quantity,
         lineTotal,
+        category: product.category,
+        brand: product.brand,
       });
     }
 
@@ -86,7 +150,37 @@ router.get("/", requireAuth, async (req, res, next) => {
       orderBy: { createdAt: "desc" },
       take: 50,
     });
-    res.json({ ok: true, orders: orders.map(serializeOrder) });
+    res.json({
+      ok: true,
+      statuses: ORDER_STATUS_META,
+      orders: orders.map(serializeOrder),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** User cancels a pending order */
+router.post("/:id/cancel", requireAuth, async (req, res, next) => {
+  try {
+    const order = await prisma.order.findFirst({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+    if (!order) {
+      const err = new Error("سفارش پیدا نشد");
+      err.status = 404;
+      throw err;
+    }
+    if (order.status !== "pending") {
+      const err = new Error("فقط سفارش‌های در انتظار تأیید قابل لغو هستند");
+      err.status = 400;
+      throw err;
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: { status: "cancelled" },
+    });
+    res.json({ ok: true, order: serializeOrder(updated) });
   } catch (err) {
     next(err);
   }
@@ -108,17 +202,6 @@ router.get("/:id", requireAuth, async (req, res, next) => {
   }
 });
 
-function serializeOrder(order) {
-  return {
-    id: order.id,
-    status: order.status,
-    total: order.total,
-    currency: order.currency,
-    items: JSON.parse(order.items || "[]"),
-    note: order.note,
-    createdAt: order.createdAt,
-    updatedAt: order.updatedAt,
-  };
-}
+export { serializeOrder };
 
 export default router;

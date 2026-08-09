@@ -5,10 +5,10 @@ import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
 
 type Props = {
-  active?: "shop" | "cart" | "account";
+  active?: "home" | "shop" | "cart" | "account" | "orders";
 };
 
-export function ShopHeader({ active = "shop" }: Props) {
+export function ShopHeader({ active = "home" }: Props) {
   const [authenticated, setAuthenticated] = useState(false);
   const [cartCount, setCartCount] = useState(0);
 
@@ -41,8 +41,8 @@ export function ShopHeader({ active = "shop" }: Props) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
-        <a href="/" className="flex items-center gap-2.5">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5">
+        <a href="/" className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
             P
           </span>
@@ -50,8 +50,10 @@ export function ShopHeader({ active = "shop" }: Props) {
             Pouya Cloud
           </span>
         </a>
-        <nav className="flex items-center gap-4 text-sm">
-          {link("shop", "/", "فروشگاه")}
+        <nav className="flex flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">
+          {link("home", "/", "خانه")}
+          {link("shop", "/shop", "فروشگاه")}
+          {authenticated && link("orders", "/orders", "سفارش‌ها")}
           <a
             href="/cart"
             className={`relative transition hover:text-white ${

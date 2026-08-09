@@ -5,7 +5,7 @@ const CATEGORY_ALIASES = [
   { key: "laptops", words: ["لپتاپ", "لپ تاپ", "لپ‌تاپ", "نوت بوک", "نوت‌بوک", "notebook", "laptop", "اولترابوک", "مک‌بوک", "مک بوک", "macbook", "مکبوک"] },
   { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco"] },
   { key: "tablets", words: ["تبلت", "آیپد", "ایپد", "ipad", "تب سامسونگ", "galaxy tab", "پد"] },
-  { key: "audio", words: ["هدفون", "ایرفون", "اسپیکر", "میکروفون", "ساندبار", "هدست", "صوتی", "ایرپاد", "airpods", "بادز", "buds"] },
+  { key: "audio", words: ["هدفون", "ایرفون", "اسپیکر", "میکروفون", "ساندبار", "هدست", "صوتی", "ایرپاد", "ایرپادز", "airpods", "بادز", "buds", "هندزفری", "نویزکنسلینگ", "نویز کنسلینگ"] },
   { key: "wearables", words: ["ساعت هوشمند", "اسمارت واچ", "بند تناسب", "پوشیدنی", "فیتنس", "اپل واچ", "apple watch", "گلکسی واچ"] },
   { key: "tv", words: ["تلویزیون", "تی وی", "tv", "qled", "oled"] },
   { key: "gaming", words: ["گیمینگ", "بازی", "کنسول", "دسته بازی"] },
@@ -116,6 +116,29 @@ export function extractCategory(rawQuery) {
     if (score > bestScore) {
       bestScore = score;
       best = row.key;
+    }
+  }
+  return best;
+}
+
+const BRAND_ALIASES = [
+  { brand: "Apple", words: ["اپل", "apple", "آیفون", "iphone", "مک‌بوک", "مک بوک", "macbook", "ایرپاد", "ایرپادز", "airpods", "آیپد", "ایپد", "ipad", "اپل واچ"] },
+  { brand: "Samsung", words: ["سامسونگ", "samsung", "گلکسی", "galaxy", "بادز"] },
+  { brand: "Xiaomi", words: ["شیائومی", "xiaomi", "ردمی", "redmi", "پوکو", "poco"] },
+];
+
+export function extractBrand(rawQuery) {
+  const q = normalize(rawQuery);
+  let best = null;
+  let bestScore = 0;
+  for (const row of BRAND_ALIASES) {
+    let score = 0;
+    for (const w of row.words) {
+      if (q.includes(normalize(w))) score += w.length;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = row.brand;
     }
   }
   return best;

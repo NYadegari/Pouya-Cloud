@@ -60,6 +60,19 @@ export default function AdminPanelPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"products" | "orders">("products");
+  const [orders, setOrders] = useState<
+    Array<{
+      id: string;
+      status: string;
+      statusLabel?: string;
+      total: number;
+      currency: string;
+      items: Array<{ title?: string }>;
+      createdAt: string;
+    }>
+  >([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -190,6 +203,42 @@ export default function AdminPanelPage() {
     }
   }
 
+  const loadOrders = useCallback(async () => {
+    setOrdersLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminOrders();
+      setOrders(data.orders || []);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "بارگذاری سفارش‌ها ناموفق";
+      if (msg.toLowerCase().includes("admin") || msg.includes("401")) {
+        router.replace("/admin/login");
+        return;
+      }
+      setError(msg);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    if (ready && tab === "orders") loadOrders();
+  }, [ready, tab, loadOrders]);
+
+  async function updateOrderStatus(id: string, status: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.adminUpdateOrder(id, { status });
+      setInfo("وضعیت سفارش به‌روز شد.");
+      await loadOrders();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "به‌روزرسانی ناموفق");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-mute">
@@ -205,11 +254,11 @@ export default function AdminPanelPage() {
           <div>
             <p className="text-xs text-accent">پنل ادمین</p>
             <p className="font-display text-sm font-semibold">
-              مدیریت کالا · {adminName}
+              پنل مدیریت · {adminName}
             </p>
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <a href="/" className="text-mute hover:text-white">
+            <a href="/shop" className="text-mute hover:text-white">
               فروشگاه
             </a>
             <button type="button" onClick={onLogout} className="btn-ghost py-2">
@@ -220,6 +269,110 @@ export default function AdminPanelPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-5 py-8">
+        <div className="flex gap-2 border-b border-line/60 pb-3">
+          <button
+            type="button"
+            onClick={() => setTab("products")}
+            className={`rounded-xl px-4 py-2 text-sm ${
+              tab === "products"
+                ? "bg-accent font-semibold text-ink"
+                : "text-mute hover:text-white"
+            }`}
+          >
+            کالاها
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("orders")}
+            className={`rounded-xl px-4 py-2 text-sm ${
+              tab === "orders"
+                ? "bg-accent font-semibold text-ink"
+                : "text-mute hover:text-white"
+            }`}
+          >
+            سفارش‌ها
+          </button>
+        </div>
+
+        {error && (
+          <p className="rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </p>
+        )}
+        {info && (
+          <p className="rounded-2xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-accent">
+            {info}
+          </p>
+        )}
+
+        {tab === "orders" ? (
+          <div className="space-y-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h1 className="font-display text-2xl font-semibold">سفارش‌ها</h1>
+                <p className="mt-1 text-sm text-mute">
+                  تغییر وضعیت برای پیگیری توسط کاربر
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadOrders}
+                disabled={ordersLoading || busy}
+                className="btn-ghost"
+              >
+                تازه‌سازی
+              </button>
+            </div>
+            {ordersLoading ? (
+              <p className="text-sm text-mute">در حال بارگذاری…</p>
+            ) : orders.length === 0 ? (
+              <p className="text-sm text-mute">هنوز سفارشی ثبت نشده.</p>
+            ) : (
+              <div className="space-y-3">
+                {orders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="rounded-[20px] border border-line/70 bg-panel/40 p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs text-mute" dir="ltr">
+                          #{o.id.slice(0, 12)}…
+                        </p>
+                        <p className="mt-1 text-sm">
+                          {(o.items || [])
+                            .map((i) => i.title)
+                            .filter(Boolean)
+                            .join("، ") || "—"}
+                        </p>
+                        <p className="mt-1 text-xs text-mute">
+                          {new Date(o.createdAt).toLocaleString("fa-IR")} ·{" "}
+                          <span dir="ltr">
+                            {formatPrice(o.total, o.currency)}
+                          </span>
+                        </p>
+                      </div>
+                      <select
+                        className="input-field w-auto text-sm"
+                        value={o.status}
+                        disabled={busy}
+                        onChange={(e) =>
+                          updateOrderStatus(o.id, e.target.value)
+                        }
+                      >
+                        <option value="pending">در انتظار تأیید</option>
+                        <option value="confirmed">تأیید شده</option>
+                        <option value="fulfilled">تحویل / تکمیل</option>
+                        <option value="cancelled">لغو شده</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-2xl font-semibold">کاتالوگ</h1>
@@ -261,17 +414,6 @@ export default function AdminPanelPage() {
             فیلتر
           </button>
         </div>
-
-        {error && (
-          <p className="rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-        {info && (
-          <p className="rounded-2xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-accent">
-            {info}
-          </p>
-        )}
 
         {formOpen && (
           <form
@@ -501,6 +643,8 @@ export default function AdminPanelPage() {
           <p className="text-xs text-mute">
             {products.length.toLocaleString("fa-IR")} کالا در لیست
           </p>
+        )}
+          </>
         )}
       </main>
     </div>

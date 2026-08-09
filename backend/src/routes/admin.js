@@ -326,4 +326,50 @@ router.delete("/products/:id", requireAdmin, async (req, res, next) => {
   }
 });
 
+/** GET /api/admin/orders — recent orders for status management */
+router.get("/orders", requireAdmin, async (_req, res, next) => {
+  try {
+    const { serializeOrder, ORDER_STATUS_META } = await import("./orders.js");
+    const orders = await prisma.order.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    res.json({
+      ok: true,
+      statuses: ORDER_STATUS_META,
+      orders: orders.map(serializeOrder),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** PATCH /api/admin/orders/:id — advance / set order status */
+router.patch("/orders/:id", requireAdmin, async (req, res, next) => {
+  try {
+    const { serializeOrder, ORDER_STATUSES } = await import("./orders.js");
+    const status = String(req.body?.status || "");
+    if (!ORDER_STATUSES.includes(status)) {
+      const err = new Error("وضعیت نامعتبر است");
+      err.status = 400;
+      throw err;
+    }
+    const existing = await prisma.order.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!existing) {
+      const err = new Error("سفارش پیدا نشد");
+      err.status = 404;
+      throw err;
+    }
+    const updated = await prisma.order.update({
+      where: { id: existing.id },
+      data: { status },
+    });
+    res.json({ ok: true, order: serializeOrder(updated) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

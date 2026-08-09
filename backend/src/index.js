@@ -16,6 +16,7 @@ import customOrdersRoutes from "./routes/customOrders.js";
 import alertsRoutes from "./routes/alerts.js";
 import catalogRoutes from "./routes/catalog.js";
 import feedRoutes from "./routes/feed.js";
+import homeRoutes from "./routes/home.js";
 import adminRoutes from "./routes/admin.js";
 
 const app = express();
@@ -60,6 +61,7 @@ app.use("/api/events", eventsRoutes);
 // Phase 4 — public surfaces
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/feed", feedRoutes);
+app.use("/api/home", homeRoutes);
 
 // Phase 4 — protected / soft-gated
 app.use("/api/orders", ordersRoutes);

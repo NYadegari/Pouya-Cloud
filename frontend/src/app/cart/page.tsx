@@ -57,12 +57,14 @@ export default function CartPage() {
         })),
       });
       cart.clear();
-      setInfo(
-        `سفارش ثبت شد. شماره: ${res.order?.id?.slice(0, 8)}… — مبلغ ${formatPrice(
-          res.order?.total || total
-        )}`
-      );
-      await api.track("order_placed", { orderId: res.order?.id });
+      await api.track("order_placed", {
+        orderId: res.order?.id,
+        productIds: ownedItems.map((i) => i.productId),
+        category: ownedItems[0]?.category || null,
+        brand: ownedItems[0]?.brand || null,
+      });
+      router.push(`/orders/${res.order?.id}`);
+      return;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "ثبت سفارش ناموفق بود";
       if (msg.toLowerCase().includes("authentication")) {
@@ -107,7 +109,7 @@ export default function CartPage() {
           <div className="glass mt-8 rounded-[28px] px-6 py-12 text-center">
             <p className="text-mute">سبد خالی است.</p>
             <a
-              href="/"
+              href="/shop"
               className="mt-5 inline-flex rounded-2xl bg-accent px-5 py-2.5 text-sm font-semibold text-ink"
             >
               رفتن به فروشگاه

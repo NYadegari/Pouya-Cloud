@@ -76,7 +76,13 @@ Without credentials, phone OTP falls back to console in development.
 - `POST /api/admin/logout`
 - `GET /api/admin/me`
 - `GET /api/admin/products` / `POST` / `PATCH` / `DELETE`
+- `GET /api/admin/orders` / `PATCH /api/admin/orders/:id` (status)
 - UI: `/admin/login` and `/admin`
+
+### Home & orders
+- `GET /api/home` — personalized sections from search/cart/orders
+- `GET /api/orders` / `GET /api/orders/:id` / `POST /api/orders/:id/cancel`
+- UI: `/` home, `/shop` catalog, `/orders` history
 - `POST /api/orders`, `GET /api/orders` — `requireAuth`
 - `POST /api/custom-orders`, `GET /api/custom-orders` — `requireAuth`
 - `POST /api/alerts/:id/activate` — `requireAuth` (enable SMS/Email)

@@ -122,10 +122,22 @@ export const api = {
   },
   product: (idOrSlug) => request(`/api/catalog/products/${idOrSlug}`),
   feed: () => request("/api/feed"),
+  home: (params = {}) => {
+    const entries = Object.entries(params).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ""
+    );
+    const q = new URLSearchParams(
+      Object.fromEntries(entries.map(([k, v]) => [k, String(v)]))
+    ).toString();
+    return request(`/api/home${q ? `?${q}` : ""}`);
+  },
 
   createOrder: (body) =>
     request("/api/orders", { method: "POST", body: JSON.stringify(body) }),
   listOrders: () => request("/api/orders"),
+  getOrder: (id) => request(`/api/orders/${id}`),
+  cancelOrder: (id) =>
+    request(`/api/orders/${id}/cancel`, { method: "POST" }),
   createCustomOrder: (body) =>
     request("/api/custom-orders", {
       method: "POST",
@@ -173,4 +185,10 @@ export const api = {
     request(`/api/admin/products/${id}`, { method: "DELETE" }),
   adminReindex: () =>
     request("/api/admin/products/reindex", { method: "POST" }),
+  adminOrders: () => request("/api/admin/orders"),
+  adminUpdateOrder: (id, body) =>
+    request(`/api/admin/orders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
 };

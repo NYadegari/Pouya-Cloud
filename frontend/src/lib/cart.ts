@@ -7,6 +7,8 @@ export type CartItem = {
   quantity: number;
   source: string;
   inStock: boolean;
+  category?: string | null;
+  brand?: string | null;
 };
 
 const KEY = "pc_cart";

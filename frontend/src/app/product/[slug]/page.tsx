@@ -27,6 +27,8 @@ export default function ProductPage() {
         await api.track("product_viewed", {
           slug,
           productId: data.product?.id,
+          category: data.product?.category,
+          brand: data.product?.brand,
         });
       } catch (e) {
         setError(e instanceof Error ? e.message : "محصول پیدا نشد");
@@ -50,10 +52,16 @@ export default function ProductPage() {
       currency: product.currency,
       source: product.source,
       inStock: product.inStock,
+      category: product.category,
+      brand: product.brand,
     });
     setInfo("به سبد اضافه شد.");
     setError(null);
-    api.track("add_to_cart", { productId: product.id }).catch(() => {});
+    api.track("add_to_cart", {
+      productId: product.id,
+      category: product.category,
+      brand: product.brand,
+    }).catch(() => {});
   }
 
   async function createAlert() {
@@ -193,7 +201,7 @@ export default function ProductPage() {
                 >
                   ساخت هشدار قیمت (پیش‌نویس)
                 </button>
-                <a href="/" className="text-center text-sm text-mute hover:text-white">
+                <a href="/shop" className="text-center text-sm text-mute hover:text-white">
                   ← بازگشت به فروشگاه
                 </a>
               </div>
