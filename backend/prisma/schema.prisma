@@ -25,6 +25,8 @@ model User {
   customOrders  CustomOrderRequest[]
   alerts        Alert[]
   sessions      AuthSession[]
+  reviews       ProductReview[]
+  questions     ProductQuestion[]
 }
 
 /// Trackable auth sessions (JWT jti) for list / revoke-all
@@ -94,11 +96,27 @@ model Product {
   id          String   @id @default(cuid())
   slug        String   @unique
   title       String
+  /// English / secondary title under the main Persian title
+  subtitle    String   @default("")
   description String   @default("")
+  /// Longer PDP intro (plain text / light markdown)
+  longDescription String @default("")
   price       Int // smallest currency unit (e.g. IRR toman or cents)
   currency    String   @default("IRT")
   inStock     Boolean  @default(true)
   imageUrl    String?
+  /// JSON string[] gallery URLs (cover = imageUrl or images[0])
+  images      String   @default("[]")
+  /// JSON string[] short bullets under title
+  highlights  String   @default("[]")
+  /// JSON: { groups: [{ title, items: [{ key, value }] }] }
+  specs       String   @default("{}")
+  warranty    String   @default("")
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
+  featured    Boolean  @default(false)
+  /// JSON color variants: [{ id, name, hex, price, inStock, imageUrl? }]
+  colorVariants String @default("[]")
   source      String   @default("owned") // owned | external
   category    String?
   brand       String?
@@ -109,8 +127,61 @@ model Product {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  reviews   ProductReview[]
+  questions ProductQuestion[]
+
   @@index([source, inStock])
   @@index([category])
+}
+
+/// User product review / comment
+model ProductReview {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  rating    Int // 1..5
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@index([userId])
+}
+
+/// Product Q&A — question
+model ProductQuestion {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers ProductAnswer[]
+
+  @@index([productId, createdAt])
+  @@index([userId])
+}
+
+/// Answer to a product question (admin only)
+model ProductAnswer {
+  id         String   @id @default(cuid())
+  questionId String
+  adminId    String
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question ProductQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  admin    Admin           @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([adminId])
 }
 
 model Order {
@@ -172,4 +243,6 @@ model Admin {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  answers ProductAnswer[]
 }

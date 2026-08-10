@@ -104,12 +104,23 @@ export function embedLocal(text) {
 /** Rich document text for embedding / retrieval */
 export function productEmbedText(product, categoryLabel) {
   const hints = CATEGORY_HINTS[product.category] || [];
+  let highlights = "";
+  try {
+    const h = JSON.parse(product.highlights || "[]");
+    if (Array.isArray(h)) highlights = h.join(" ");
+  } catch {
+    /* ignore */
+  }
   return [
     product.title,
+    product.subtitle,
     product.description,
+    product.longDescription,
     product.brand,
     product.category,
     categoryLabel || "",
+    highlights,
+    product.warranty,
     hints.join(" "),
     product.source === "owned" ? "موجودی خودی پویا کلود" : "پیشنهاد بیرونی",
     product.inStock ? "موجود" : "ناموجود",

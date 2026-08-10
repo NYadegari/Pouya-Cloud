@@ -3,45 +3,97 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { formatPrice, type Product } from "@/lib/format";
+import { formatPrice, type Product, type ColorVariant } from "@/lib/format";
 
 type CategoryMeta = { key: string; labelFa: string };
+
+type VariantForm = {
+  id: string;
+  name: string;
+  hex: string;
+  price: string;
+  inStock: boolean;
+  imageUrl: string;
+};
 
 type FormState = {
   title: string;
   slug: string;
+  subtitle: string;
   description: string;
+  longDescription: string;
   price: string;
   brand: string;
   category: string;
   source: "owned" | "external";
   inStock: boolean;
+  featured: boolean;
   imageUrl: string;
+  imagesText: string;
+  highlightsText: string;
+  warranty: string;
+  rating: string;
+  reviewCount: string;
+  variants: VariantForm[];
 };
+
+const emptyVariant = (): VariantForm => ({
+  id: "",
+  name: "",
+  hex: "#64748b",
+  price: "",
+  inStock: true,
+  imageUrl: "",
+});
 
 const emptyForm = (): FormState => ({
   title: "",
   slug: "",
+  subtitle: "",
   description: "",
+  longDescription: "",
   price: "",
   brand: "",
   category: "phones",
   source: "owned",
   inStock: true,
+  featured: false,
   imageUrl: "",
+  imagesText: "",
+  highlightsText: "",
+  warranty: "",
+  rating: "",
+  reviewCount: "",
+  variants: [],
 });
 
 function fromProduct(p: Product): FormState {
   return {
     title: p.title || "",
     slug: p.slug || "",
+    subtitle: p.subtitle || "",
     description: p.description || "",
+    longDescription: p.longDescription || "",
     price: String(p.price ?? ""),
     brand: p.brand || "",
     category: p.category || "phones",
     source: (p.source as "owned" | "external") || "owned",
     inStock: Boolean(p.inStock),
+    featured: Boolean(p.featured),
     imageUrl: p.imageUrl || "",
+    imagesText: (p.images || []).join("\n"),
+    highlightsText: (p.highlights || []).join("\n"),
+    warranty: p.warranty || "",
+    rating: p.rating ? String(p.rating) : "",
+    reviewCount: p.reviewCount ? String(p.reviewCount) : "",
+    variants: (p.colorVariants || []).map((v: ColorVariant) => ({
+      id: v.id || "",
+      name: v.name || "",
+      hex: v.hex || "#64748b",
+      price: String(v.price ?? ""),
+      inStock: Boolean(v.inStock),
+      imageUrl: v.imageUrl || "",
+    })),
   };
 }
 
@@ -60,7 +112,9 @@ export default function AdminPanelPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"products" | "orders">("products");
+  const [tab, setTab] = useState<"products" | "orders" | "social">(
+    "products"
+  );
   const [orders, setOrders] = useState<
     Array<{
       id: string;
@@ -68,11 +122,65 @@ export default function AdminPanelPage() {
       statusLabel?: string;
       total: number;
       currency: string;
-      items: Array<{ title?: string }>;
+      items: Array<{ title?: string; quantity?: number; colorName?: string | null }>;
       createdAt: string;
+      customer?: {
+        id: string;
+        name: string;
+        phone?: string | null;
+        email?: string | null;
+        address?: string | null;
+      } | null;
     }>
   >([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  type AdminAnswer = {
+    id: string;
+    body: string;
+    createdAt: string;
+    admin?: { id: string; username: string } | null;
+  };
+  type AdminQuestion = {
+    id: string;
+    body: string;
+    createdAt: string;
+    product?: { id: string; slug: string; title: string };
+    user: { id: string; name: string };
+    answers: AdminAnswer[];
+  };
+  type AdminReview = {
+    id: string;
+    rating: number;
+    body: string;
+    createdAt: string;
+    user: { id: string; name: string };
+    product?: { id: string; slug: string; title: string };
+  };
+  const [questions, setQuestions] = useState<AdminQuestion[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [socialLoading, setSocialLoading] = useState(false);
+  const [unansweredOnly, setUnansweredOnly] = useState(true);
+  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({});
+  const [inboxMode, setInboxMode] = useState<"questions" | "reviews">(
+    "questions"
+  );
+  const [inboxProductId, setInboxProductId] = useState("");
+  const [socialPanel, setSocialPanel] = useState<{
+    id: string;
+    title: string;
+    slug: string;
+  } | null>(null);
+  const [panelTab, setPanelTab] = useState<"reviews" | "questions">(
+    "questions"
+  );
+  const [panelReviews, setPanelReviews] = useState<AdminReview[]>([]);
+  const [panelQuestions, setPanelQuestions] = useState<AdminQuestion[]>([]);
+  const [panelLoading, setPanelLoading] = useState(false);
+  const [panelCounts, setPanelCounts] = useState({
+    reviews: 0,
+    questions: 0,
+    unanswered: 0,
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,13 +251,40 @@ export default function AdminPanelPage() {
       const body = {
         title: form.title.trim(),
         slug: form.slug.trim() || undefined,
+        subtitle: form.subtitle.trim(),
         description: form.description.trim(),
+        longDescription: form.longDescription.trim(),
         price: Number(form.price),
         brand: form.brand.trim() || null,
         category: form.category || null,
         source: form.source,
         inStock: form.inStock,
+        featured: form.featured,
         imageUrl: form.imageUrl.trim() || null,
+        images: form.imagesText
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        highlights: form.highlightsText
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        warranty: form.warranty.trim(),
+        rating: form.rating ? Number(form.rating) : undefined,
+        reviewCount: form.reviewCount ? Number(form.reviewCount) : undefined,
+        colorVariants: form.variants
+          .filter((v) => v.name.trim() && v.price !== "")
+          .map((v, i) => ({
+            id:
+              v.id.trim() ||
+              v.name.trim().toLowerCase().replace(/\s+/g, "-") ||
+              `color-${i + 1}`,
+            name: v.name.trim(),
+            hex: v.hex.trim() || "#64748b",
+            price: Number(v.price),
+            inStock: v.inStock,
+            imageUrl: v.imageUrl.trim() || null,
+          })),
       };
       if (!body.title || Number.isNaN(body.price)) {
         throw new Error("عنوان و قیمت معتبر لازم است");
@@ -221,9 +356,89 @@ export default function AdminPanelPage() {
     }
   }, [router]);
 
+  const loadQuestions = useCallback(async () => {
+    setSocialLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminQuestions({
+        unanswered: unansweredOnly,
+        productId: inboxProductId || undefined,
+      });
+      setQuestions(data.questions || []);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "بارگذاری پرسش‌ها ناموفق";
+      if (msg.toLowerCase().includes("admin") || msg.includes("401")) {
+        router.replace("/admin/login");
+        return;
+      }
+      setError(msg);
+    } finally {
+      setSocialLoading(false);
+    }
+  }, [unansweredOnly, inboxProductId, router]);
+
+  const loadReviews = useCallback(async () => {
+    setSocialLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminReviews({
+        productId: inboxProductId || undefined,
+      });
+      setReviews(data.reviews || []);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "بارگذاری دیدگاه‌ها ناموفق";
+      if (msg.toLowerCase().includes("admin") || msg.includes("401")) {
+        router.replace("/admin/login");
+        return;
+      }
+      setError(msg);
+    } finally {
+      setSocialLoading(false);
+    }
+  }, [inboxProductId, router]);
+
+  const loadProductSocial = useCallback(async (productId: string) => {
+    setPanelLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminProductSocial(productId);
+      setPanelReviews(data.reviews || []);
+      setPanelQuestions(data.questions || []);
+      setPanelCounts(
+        data.counts || {
+          reviews: data.reviews?.length || 0,
+          questions: data.questions?.length || 0,
+          unanswered: (data.questions || []).filter(
+            (q: AdminQuestion) => !(q.answers || []).length
+          ).length,
+        }
+      );
+      if (data.product) {
+        setSocialPanel({
+          id: data.product.id,
+          title: data.product.title,
+          slug: data.product.slug,
+        });
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "بارگذاری نظرات و پرسش‌ها ناموفق"
+      );
+    } finally {
+      setPanelLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (ready && tab === "orders") loadOrders();
   }, [ready, tab, loadOrders]);
+
+  useEffect(() => {
+    if (ready && tab === "social") {
+      if (inboxMode === "questions") loadQuestions();
+      else loadReviews();
+    }
+  }, [ready, tab, inboxMode, loadQuestions, loadReviews]);
 
   async function updateOrderStatus(id: string, status: string) {
     setBusy(true);
@@ -234,6 +449,60 @@ export default function AdminPanelPage() {
       await loadOrders();
     } catch (err) {
       setError(err instanceof Error ? err.message : "به‌روزرسانی ناموفق");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openProductSocial(
+    p: { id: string; title: string; slug: string },
+    prefer: "reviews" | "questions" = "questions"
+  ) {
+    setSocialPanel(p);
+    setPanelTab(prefer);
+    setInfo(null);
+    await loadProductSocial(p.id);
+  }
+
+  async function submitAdminAnswer(questionId: string) {
+    const text = (answerDrafts[questionId] || "").trim();
+    if (!text) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.adminAnswerQuestion(questionId, { body: text });
+      const answer: AdminAnswer = {
+        id: res.answer.id,
+        body: res.answer.body,
+        createdAt: res.answer.createdAt || new Date().toISOString(),
+        admin: res.answer.admin || {
+          id: "admin",
+          username: adminName || "admin",
+        },
+      };
+
+      const mergeAnswer = (list: AdminQuestion[]) =>
+        list.map((q) => {
+          if (q.id !== questionId) return q;
+          const already = (q.answers || []).some((a) => a.id === answer.id);
+          if (already) return q;
+          return { ...q, answers: [...(q.answers || []), answer] };
+        });
+
+      setQuestions((prev) => mergeAnswer(prev));
+      setPanelQuestions((prev) => {
+        const next = mergeAnswer(prev);
+        setPanelCounts((c) => ({
+          ...c,
+          questions: next.length,
+          unanswered: next.filter((q) => !(q.answers || []).length).length,
+        }));
+        return next;
+      });
+      setAnswerDrafts((d) => ({ ...d, [questionId]: "" }));
+      setInfo("پاسخ ثبت شد.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ثبت پاسخ ناموفق");
     } finally {
       setBusy(false);
     }
@@ -292,6 +561,17 @@ export default function AdminPanelPage() {
           >
             سفارش‌ها
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("social")}
+            className={`rounded-xl px-4 py-2 text-sm ${
+              tab === "social"
+                ? "bg-accent font-semibold text-ink"
+                : "text-mute hover:text-white"
+            }`}
+          >
+            نظرات و پرسش‌ها
+          </button>
         </div>
 
         {error && (
@@ -307,26 +587,46 @@ export default function AdminPanelPage() {
 
         {tab === "orders" ? (
           <div className="space-y-4">
-            <div className="flex items-end justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h1 className="font-display text-2xl font-semibold">سفارش‌ها</h1>
                 <p className="mt-1 text-sm text-mute">
-                  تغییر وضعیت برای پیگیری توسط کاربر
+                  سفارش‌ها را کاربران از فروشگاه / سبد / صفحهٔ سفارش‌ها ثبت
+                  می‌کنند؛ اینجا وضعیت را تأیید یا پیگیری کنید.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={loadOrders}
-                disabled={ordersLoading || busy}
-                className="btn-ghost"
-              >
-                تازه‌سازی
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <a href="/shop" className="btn-ghost" target="_blank" rel="noreferrer">
+                  ثبت سفارش تستی (فروشگاه)
+                </a>
+                <button
+                  type="button"
+                  onClick={loadOrders}
+                  disabled={ordersLoading || busy}
+                  className="btn-ghost"
+                >
+                  تازه‌سازی
+                </button>
+              </div>
             </div>
             {ordersLoading ? (
               <p className="text-sm text-mute">در حال بارگذاری…</p>
             ) : orders.length === 0 ? (
-              <p className="text-sm text-mute">هنوز سفارشی ثبت نشده.</p>
+              <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
+                <p className="text-sm text-white/80">هنوز سفارشی ثبت نشده</p>
+                <p className="mt-2 text-xs text-mute">
+                  با حساب کاربری وارد شوید، کالا را به سبد اضافه کنید و از
+                  «سفارش‌ها» یا «سبد خرید» ثبت کنید؛ بعد اینجا ظاهر می‌شود.
+                </p>
+                <a
+                  href="/orders"
+                  className="mt-4 inline-flex rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  رفتن به صفحهٔ سفارش‌های کاربر
+                </a>
+              </div>
             ) : (
               <div className="space-y-3">
                 {orders.map((o) => (
@@ -335,17 +635,40 @@ export default function AdminPanelPage() {
                     className="rounded-[20px] border border-line/70 bg-panel/40 p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0 space-y-1">
                         <p className="text-xs text-mute" dir="ltr">
                           #{o.id.slice(0, 12)}…
                         </p>
-                        <p className="mt-1 text-sm">
+                        <p className="text-sm font-medium">
+                          {o.customer?.name || "کاربر"}
+                          {o.customer?.phone ? (
+                            <span className="mr-2 text-xs text-mute" dir="ltr">
+                              · {o.customer.phone}
+                            </span>
+                          ) : null}
+                        </p>
+                        {o.customer?.address && (
+                          <p className="text-xs text-mute line-clamp-2">
+                            {o.customer.address}
+                          </p>
+                        )}
+                        <p className="text-sm text-white/90">
                           {(o.items || [])
-                            .map((i) => i.title)
+                            .map((i) =>
+                              [
+                                i.title,
+                                i.colorName ? `(${i.colorName})` : null,
+                                i.quantity && i.quantity > 1
+                                  ? `×${i.quantity}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" ")
+                            )
                             .filter(Boolean)
                             .join("، ") || "—"}
                         </p>
-                        <p className="mt-1 text-xs text-mute">
+                        <p className="text-xs text-mute">
                           {new Date(o.createdAt).toLocaleString("fa-IR")} ·{" "}
                           <span dir="ltr">
                             {formatPrice(o.total, o.currency)}
@@ -365,6 +688,247 @@ export default function AdminPanelPage() {
                         <option value="fulfilled">تحویل / تکمیل</option>
                         <option value="cancelled">لغو شده</option>
                       </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : tab === "social" ? (
+          <div className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h1 className="font-display text-2xl font-semibold">
+                  نظرات و پرسش‌ها
+                </h1>
+                <p className="mt-1 text-sm text-mute">
+                  دیدگاه‌ها را ببینید و به پرسش‌های هر کالا پاسخ دهید. از لیست
+                  کالاها هم می‌توانید همان کالا را باز کنید.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  className="input-field w-auto min-w-[180px] text-sm"
+                  value={inboxProductId}
+                  onChange={(e) => setInboxProductId(e.target.value)}
+                >
+                  <option value="">همه کالاها</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    inboxMode === "questions" ? loadQuestions() : loadReviews()
+                  }
+                  disabled={socialLoading || busy}
+                  className="btn-ghost"
+                >
+                  تازه‌سازی
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setInboxMode("questions")}
+                className={`rounded-xl px-4 py-2 text-sm ${
+                  inboxMode === "questions"
+                    ? "bg-accent font-semibold text-ink"
+                    : "border border-line text-mute hover:text-white"
+                }`}
+              >
+                پرسش‌ها
+              </button>
+              <button
+                type="button"
+                onClick={() => setInboxMode("reviews")}
+                className={`rounded-xl px-4 py-2 text-sm ${
+                  inboxMode === "reviews"
+                    ? "bg-accent font-semibold text-ink"
+                    : "border border-line text-mute hover:text-white"
+                }`}
+              >
+                دیدگاه‌ها
+              </button>
+              {inboxMode === "questions" && (
+                <label className="mr-auto flex items-center gap-2 text-sm text-mute">
+                  <input
+                    type="checkbox"
+                    checked={unansweredOnly}
+                    onChange={(e) => setUnansweredOnly(e.target.checked)}
+                  />
+                  فقط بدون پاسخ
+                </label>
+              )}
+            </div>
+
+            {socialLoading ? (
+              <p className="text-sm text-mute">در حال بارگذاری…</p>
+            ) : inboxMode === "reviews" ? (
+              reviews.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
+                  <p className="text-sm text-white/80">دیدگاهی ثبت نشده</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {reviews.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-[20px] border border-line/70 bg-panel/40 p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          {r.product && (
+                            <button
+                              type="button"
+                              className="text-sm font-medium text-accent hover:underline"
+                              onClick={() =>
+                                openProductSocial(
+                                  {
+                                    id: r.product!.id,
+                                    title: r.product!.title,
+                                    slug: r.product!.slug,
+                                  },
+                                  "reviews"
+                                )
+                              }
+                            >
+                              {r.product.title}
+                            </button>
+                          )}
+                          <p className="mt-1 text-xs text-mute">
+                            {r.user?.name || "کاربر"} ·{" "}
+                            {new Date(r.createdAt).toLocaleString("fa-IR")}
+                          </p>
+                        </div>
+                        <span className="text-sm text-warm" dir="ltr">
+                          {"★".repeat(r.rating)}
+                          <span className="text-line">
+                            {"★".repeat(Math.max(0, 5 - r.rating))}
+                          </span>
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm leading-7 text-mute whitespace-pre-line">
+                        {r.body}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : questions.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
+                <p className="text-sm text-white/80">
+                  {unansweredOnly
+                    ? "پرسش بدون پاسخی نیست"
+                    : "هنوز پرسشی ثبت نشده"}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {questions.map((q) => (
+                  <div
+                    key={q.id}
+                    className="overflow-hidden rounded-[20px] border border-line/70 bg-panel/40"
+                  >
+                    <div className="space-y-3 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          {q.product && (
+                            <button
+                              type="button"
+                              className="text-sm font-medium text-accent hover:underline"
+                              onClick={() =>
+                                openProductSocial(
+                                  {
+                                    id: q.product!.id,
+                                    title: q.product!.title,
+                                    slug: q.product!.slug,
+                                  },
+                                  "questions"
+                                )
+                              }
+                            >
+                              {q.product.title}
+                            </button>
+                          )}
+                          <p className="mt-1 text-xs text-mute">
+                            {q.user?.name || "کاربر"} ·{" "}
+                            {new Date(q.createdAt).toLocaleString("fa-IR")}
+                          </p>
+                        </div>
+                        {(q.answers || []).length === 0 ? (
+                          <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200">
+                            در انتظار پاسخ
+                          </span>
+                        ) : (
+                          <span className="rounded-lg bg-accent/15 px-2.5 py-1 text-xs text-accent">
+                            پاسخ داده شده
+                          </span>
+                        )}
+                      </div>
+                      <div className="rounded-xl bg-ink/35 px-3 py-3">
+                        <p className="mb-1 text-[11px] font-medium text-warm">
+                          پرسش
+                        </p>
+                        <p className="text-sm leading-7 text-white/90">
+                          {q.body}
+                        </p>
+                      </div>
+
+                      {(q.answers || []).length > 0 && (
+                        <ul className="space-y-2">
+                          {q.answers.map((a) => (
+                            <li
+                              key={a.id}
+                              className="rounded-xl border-r-[3px] border-accent/50 bg-accent/[0.06] px-3 py-3"
+                            >
+                              <p className="text-xs text-accent">
+                                پاسخ پشتیبانی
+                                {a.admin?.username
+                                  ? ` · ${a.admin.username}`
+                                  : ""}{" "}
+                                ·{" "}
+                                {new Date(a.createdAt).toLocaleString("fa-IR")}
+                              </p>
+                              <p className="mt-1.5 text-sm leading-7 text-mute whitespace-pre-line">
+                                {a.body}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 border-t border-line/50 bg-ink/25 p-4">
+                      <label className="text-xs text-mute">پاسخ پشتیبانی</label>
+                      <textarea
+                        className="input-field min-h-[88px] w-full text-sm"
+                        placeholder="پاسخ رسمی فروشگاه را بنویسید…"
+                        value={answerDrafts[q.id] || ""}
+                        onChange={(e) =>
+                          setAnswerDrafts((d) => ({
+                            ...d,
+                            [q.id]: e.target.value,
+                          }))
+                        }
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={
+                            busy || !(answerDrafts[q.id] || "").trim()
+                          }
+                          onClick={() => submitAdminAnswer(q.id)}
+                          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                        >
+                          ثبت پاسخ
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -442,6 +1006,17 @@ export default function AdminPanelPage() {
                   required
                 />
               </label>
+              <label className="space-y-1.5 text-sm sm:col-span-2">
+                <span className="text-mute">زیرعنوان (انگلیسی / مدل)</span>
+                <input
+                  className="input-field"
+                  dir="ltr"
+                  value={form.subtitle}
+                  onChange={(e) =>
+                    setForm({ ...form, subtitle: e.target.value })
+                  }
+                />
+              </label>
               <label className="space-y-1.5 text-sm">
                 <span className="text-mute">Slug (اختیاری)</span>
                 <input
@@ -502,7 +1077,37 @@ export default function AdminPanelPage() {
                   <option value="external">پیشنهاد بیرونی</option>
                 </select>
               </label>
-              <label className="flex items-center gap-3 text-sm sm:col-span-2">
+              <label className="space-y-1.5 text-sm">
+                <span className="text-mute">گارانتی</span>
+                <input
+                  className="input-field"
+                  value={form.warranty}
+                  onChange={(e) =>
+                    setForm({ ...form, warranty: e.target.value })
+                  }
+                />
+              </label>
+              <label className="space-y-1.5 text-sm">
+                <span className="text-mute">امتیاز (۰–۵)</span>
+                <input
+                  className="input-field"
+                  dir="ltr"
+                  value={form.rating}
+                  onChange={(e) => setForm({ ...form, rating: e.target.value })}
+                />
+              </label>
+              <label className="space-y-1.5 text-sm">
+                <span className="text-mute">تعداد نظر</span>
+                <input
+                  className="input-field"
+                  dir="ltr"
+                  value={form.reviewCount}
+                  onChange={(e) =>
+                    setForm({ ...form, reviewCount: e.target.value })
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   checked={form.inStock}
@@ -512,8 +1117,18 @@ export default function AdminPanelPage() {
                 />
                 <span>موجود در انبار</span>
               </label>
+              <label className="flex items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={(e) =>
+                    setForm({ ...form, featured: e.target.checked })
+                  }
+                />
+                <span>پیشنهاد ویژه</span>
+              </label>
               <label className="space-y-1.5 text-sm sm:col-span-2">
-                <span className="text-mute">آدرس تصویر</span>
+                <span className="text-mute">آدرس تصویر اصلی</span>
                 <input
                   className="input-field"
                   dir="ltr"
@@ -525,15 +1140,173 @@ export default function AdminPanelPage() {
                 />
               </label>
               <label className="space-y-1.5 text-sm sm:col-span-2">
-                <span className="text-mute">توضیحات</span>
+                <span className="text-mute">گالری (هر خط یک URL)</span>
                 <textarea
-                  className="input-field min-h-28"
+                  className="input-field min-h-24"
+                  dir="ltr"
+                  value={form.imagesText}
+                  onChange={(e) =>
+                    setForm({ ...form, imagesText: e.target.value })
+                  }
+                />
+              </label>
+              <label className="space-y-1.5 text-sm sm:col-span-2">
+                <span className="text-mute">ویژگی‌های برجسته (هر خط یکی)</span>
+                <textarea
+                  className="input-field min-h-24"
+                  value={form.highlightsText}
+                  onChange={(e) =>
+                    setForm({ ...form, highlightsText: e.target.value })
+                  }
+                />
+              </label>
+              <label className="space-y-1.5 text-sm sm:col-span-2">
+                <span className="text-mute">توضیح کوتاه</span>
+                <textarea
+                  className="input-field min-h-24"
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
                   }
                 />
               </label>
+              <label className="space-y-1.5 text-sm sm:col-span-2">
+                <span className="text-mute">معرفی کامل (PDP)</span>
+                <textarea
+                  className="input-field min-h-36"
+                  value={form.longDescription}
+                  onChange={(e) =>
+                    setForm({ ...form, longDescription: e.target.value })
+                  }
+                />
+              </label>
+
+              <div className="space-y-3 sm:col-span-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-mute">رنگ‌ها و قیمت هر رنگ</span>
+                  <button
+                    type="button"
+                    className="btn-ghost px-3 py-1.5 text-xs"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        variants: [
+                          ...form.variants,
+                          {
+                            ...emptyVariant(),
+                            price: form.price || "",
+                          },
+                        ],
+                      })
+                    }
+                  >
+                    + افزودن رنگ
+                  </button>
+                </div>
+                {form.variants.length === 0 && (
+                  <p className="text-xs text-mute">
+                    اگر رنگی اضافه نکنید، فقط قیمت پایه کالا استفاده می‌شود.
+                  </p>
+                )}
+                <div className="space-y-3">
+                  {form.variants.map((v, idx) => (
+                    <div
+                      key={idx}
+                      className="grid gap-2 rounded-2xl border border-line/60 p-3 sm:grid-cols-6"
+                    >
+                      <label className="space-y-1 text-xs sm:col-span-2">
+                        <span className="text-mute">نام رنگ</span>
+                        <input
+                          className="input-field"
+                          value={v.name}
+                          onChange={(e) => {
+                            const variants = [...form.variants];
+                            variants[idx] = { ...v, name: e.target.value };
+                            setForm({ ...form, variants });
+                          }}
+                          placeholder="مشکی"
+                        />
+                      </label>
+                      <label className="space-y-1 text-xs">
+                        <span className="text-mute">کد رنگ</span>
+                        <input
+                          className="input-field"
+                          dir="ltr"
+                          type="color"
+                          value={v.hex || "#64748b"}
+                          onChange={(e) => {
+                            const variants = [...form.variants];
+                            variants[idx] = { ...v, hex: e.target.value };
+                            setForm({ ...form, variants });
+                          }}
+                        />
+                      </label>
+                      <label className="space-y-1 text-xs">
+                        <span className="text-mute">قیمت</span>
+                        <input
+                          className="input-field"
+                          dir="ltr"
+                          inputMode="numeric"
+                          value={v.price}
+                          onChange={(e) => {
+                            const variants = [...form.variants];
+                            variants[idx] = { ...v, price: e.target.value };
+                            setForm({ ...form, variants });
+                          }}
+                        />
+                      </label>
+                      <label className="flex items-end gap-2 pb-3 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={v.inStock}
+                          onChange={(e) => {
+                            const variants = [...form.variants];
+                            variants[idx] = {
+                              ...v,
+                              inStock: e.target.checked,
+                            };
+                            setForm({ ...form, variants });
+                          }}
+                        />
+                        موجود
+                      </label>
+                      <div className="flex items-end justify-end pb-2">
+                        <button
+                          type="button"
+                          className="text-xs text-red-300 hover:underline"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              variants: form.variants.filter((_, i) => i !== idx),
+                            })
+                          }
+                        >
+                          حذف
+                        </button>
+                      </div>
+                      <label className="space-y-1 text-xs sm:col-span-6">
+                        <span className="text-mute">
+                          تصویر اختصاصی رنگ (اختیاری)
+                        </span>
+                        <input
+                          className="input-field"
+                          dir="ltr"
+                          value={v.imageUrl}
+                          onChange={(e) => {
+                            const variants = [...form.variants];
+                            variants[idx] = {
+                              ...v,
+                              imageUrl: e.target.value,
+                            };
+                            setForm({ ...form, variants });
+                          }}
+                          placeholder="https://..."
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
             <div className="flex flex-wrap gap-3">
               <button type="submit" disabled={busy} className="btn-primary max-w-xs">
@@ -614,13 +1387,25 @@ export default function AdminPanelPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             className="text-accent hover:underline"
                             onClick={() => openEdit(p)}
                           >
                             ویرایش
+                          </button>
+                          <button
+                            type="button"
+                            className="text-warm hover:underline"
+                            onClick={() =>
+                              openProductSocial(
+                                { id: p.id, title: p.title, slug: p.slug },
+                                "questions"
+                              )
+                            }
+                          >
+                            نظرات / پرسش‌ها
                           </button>
                           <button
                             type="button"
@@ -647,6 +1432,180 @@ export default function AdminPanelPage() {
           </>
         )}
       </main>
+
+      {socialPanel && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center sm:p-6">
+          <div
+            className="absolute inset-0"
+            onClick={() => setSocialPanel(null)}
+            aria-hidden
+          />
+          <div className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-line/70 bg-ink shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-line/60 px-5 py-4">
+              <div className="min-w-0">
+                <p className="text-xs text-accent">نظرات و پرسش‌های کالا</p>
+                <h2 className="mt-1 font-display text-lg font-semibold truncate">
+                  {socialPanel.title}
+                </h2>
+                <a
+                  href={`/product/${socialPanel.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-block text-xs text-mute hover:text-accent"
+                >
+                  مشاهده صفحه محصول
+                </a>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost py-2"
+                onClick={() => setSocialPanel(null)}
+              >
+                بستن
+              </button>
+            </div>
+
+            <div className="flex gap-2 border-b border-line/50 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setPanelTab("questions")}
+                className={`rounded-xl px-3 py-1.5 text-sm ${
+                  panelTab === "questions"
+                    ? "bg-accent font-semibold text-ink"
+                    : "text-mute hover:text-white"
+                }`}
+              >
+                پرسش‌ها ({panelCounts.questions})
+                {panelCounts.unanswered > 0
+                  ? ` · ${panelCounts.unanswered} بدون پاسخ`
+                  : ""}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelTab("reviews")}
+                className={`rounded-xl px-3 py-1.5 text-sm ${
+                  panelTab === "reviews"
+                    ? "bg-accent font-semibold text-ink"
+                    : "text-mute hover:text-white"
+                }`}
+              >
+                دیدگاه‌ها ({panelCounts.reviews})
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {panelLoading ? (
+                <p className="text-sm text-mute">در حال بارگذاری…</p>
+              ) : panelTab === "reviews" ? (
+                panelReviews.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-mute">
+                    دیدگاهی برای این کالا نیست.
+                  </p>
+                ) : (
+                  <ul className="space-y-3">
+                    {panelReviews.map((r) => (
+                      <li
+                        key={r.id}
+                        className="rounded-2xl border border-line/60 bg-panel/40 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-medium">
+                            {r.user?.name || "کاربر"}
+                          </p>
+                          <span className="text-sm text-warm" dir="ltr">
+                            {"★".repeat(r.rating)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-mute">
+                          {new Date(r.createdAt).toLocaleString("fa-IR")}
+                        </p>
+                        <p className="mt-3 text-sm leading-7 text-mute whitespace-pre-line">
+                          {r.body}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : panelQuestions.length === 0 ? (
+                <p className="py-8 text-center text-sm text-mute">
+                  پرسشی برای این کالا نیست.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {panelQuestions.map((q) => (
+                    <div
+                      key={q.id}
+                      className="overflow-hidden rounded-2xl border border-line/60 bg-panel/40"
+                    >
+                      <div className="space-y-2 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-mute">
+                            {q.user?.name || "کاربر"} ·{" "}
+                            {new Date(q.createdAt).toLocaleString("fa-IR")}
+                          </p>
+                          {(q.answers || []).length === 0 ? (
+                            <span className="rounded-lg bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-200">
+                              در انتظار پاسخ
+                            </span>
+                          ) : (
+                            <span className="rounded-lg bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
+                              پاسخ داده شده
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm leading-7 text-white/90">
+                          {q.body}
+                        </p>
+                        {(q.answers || []).map((a) => (
+                          <div
+                            key={a.id}
+                            className="rounded-xl border-r-[3px] border-accent/50 bg-accent/[0.06] px-3 py-2"
+                          >
+                            <p className="text-xs text-accent">
+                              پاسخ پشتیبانی
+                              {a.admin?.username
+                                ? ` · ${a.admin.username}`
+                                : ""}
+                            </p>
+                            <p className="mt-1 text-sm leading-7 text-mute whitespace-pre-line">
+                              {a.body}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="space-y-2 border-t border-line/50 bg-ink/30 p-4">
+                        <textarea
+                          className="input-field min-h-[72px] text-sm"
+                          placeholder="پاسخ پشتیبانی…"
+                          value={answerDrafts[q.id] || ""}
+                          onChange={(e) =>
+                            setAnswerDrafts((d) => ({
+                              ...d,
+                              [q.id]: e.target.value,
+                            }))
+                          }
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            disabled={
+                              busy || !(answerDrafts[q.id] || "").trim()
+                            }
+                            onClick={() => submitAdminAnswer(q.id)}
+                            className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                          >
+                            ثبت پاسخ
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

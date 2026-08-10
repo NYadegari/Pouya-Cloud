@@ -9,6 +9,10 @@ export type CartItem = {
   inStock: boolean;
   category?: string | null;
   brand?: string | null;
+  /** Selected color variant (optional) */
+  variantId?: string | null;
+  colorName?: string | null;
+  colorHex?: string | null;
 };
 
 const KEY = "pc_cart";
@@ -30,6 +34,10 @@ function write(items: CartItem[]) {
   window.dispatchEvent(new Event("pc-cart-changed"));
 }
 
+function lineKey(item: Pick<CartItem, "productId" | "variantId">) {
+  return `${item.productId}::${item.variantId || ""}`;
+}
+
 export const cart = {
   getAll: read,
   count(): number {
@@ -40,22 +48,30 @@ export const cart = {
   },
   add(item: Omit<CartItem, "quantity">, qty = 1) {
     const items = read();
-    const idx = items.findIndex((i) => i.productId === item.productId);
+    const key = lineKey(item);
+    const idx = items.findIndex((i) => lineKey(i) === key);
     if (idx >= 0) {
       items[idx].quantity = Math.min(99, items[idx].quantity + qty);
+      items[idx].price = item.price;
+      items[idx].inStock = item.inStock;
     } else {
       items.push({ ...item, quantity: Math.min(99, qty) });
     }
     write(items);
     return items;
   },
-  setQty(productId: string, quantity: number) {
+  setQty(
+    productId: string,
+    quantity: number,
+    variantId?: string | null
+  ) {
     let items = read();
+    const key = `${productId}::${variantId || ""}`;
     if (quantity <= 0) {
-      items = items.filter((i) => i.productId !== productId);
+      items = items.filter((i) => lineKey(i) !== key);
     } else {
       items = items.map((i) =>
-        i.productId === productId
+        lineKey(i) === key
           ? { ...i, quantity: Math.min(99, quantity) }
           : i
       );
@@ -63,8 +79,9 @@ export const cart = {
     write(items);
     return items;
   },
-  remove(productId: string) {
-    write(read().filter((i) => i.productId !== productId));
+  remove(productId: string, variantId?: string | null) {
+    const key = `${productId}::${variantId || ""}`;
+    write(read().filter((i) => lineKey(i) !== key));
   },
   clear() {
     write([]);

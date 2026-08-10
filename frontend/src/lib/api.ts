@@ -134,6 +134,20 @@ export const api = {
     });
   },
   product: (idOrSlug) => request(`/api/catalog/products/${idOrSlug}`),
+  productReviews: (idOrSlug) =>
+    request(`/api/catalog/products/${idOrSlug}/reviews`),
+  postProductReview: (idOrSlug, body) =>
+    request(`/api/catalog/products/${idOrSlug}/reviews`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  productQuestions: (idOrSlug) =>
+    request(`/api/catalog/products/${idOrSlug}/questions`),
+  postProductQuestion: (idOrSlug, body) =>
+    request(`/api/catalog/products/${idOrSlug}/questions`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   feed: () => request("/api/feed"),
   home: (params = {}) => {
     const entries = Object.entries(params).filter(
@@ -208,6 +222,26 @@ export const api = {
   adminUpdateOrder: (id, body) =>
     request(`/api/admin/orders/${id}`, {
       method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  adminQuestions: (params = {}) => {
+    const sp = new URLSearchParams();
+    if (params.unanswered) sp.set("unanswered", "1");
+    if (params.productId) sp.set("productId", params.productId);
+    const q = sp.toString();
+    return request(`/api/admin/questions${q ? `?${q}` : ""}`);
+  },
+  adminReviews: (params = {}) => {
+    const sp = new URLSearchParams();
+    if (params.productId) sp.set("productId", params.productId);
+    const q = sp.toString();
+    return request(`/api/admin/reviews${q ? `?${q}` : ""}`);
+  },
+  adminProductSocial: (productId) =>
+    request(`/api/admin/products/${productId}/social`),
+  adminAnswerQuestion: (id, body) =>
+    request(`/api/admin/questions/${id}/answers`, {
+      method: "POST",
       body: JSON.stringify(body),
     }),
 };

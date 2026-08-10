@@ -17,8 +17,8 @@ module.exports = {
         warm: "#e8c39a",
       },
       fontFamily: {
-        sans: ["var(--font-vazirmatn)", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["var(--font-syne)", "var(--font-vazirmatn)", "sans-serif"],
+        sans: ["var(--font-vazirmatn)", "Tahoma", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-vazirmatn)", "Tahoma", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 24px 60px rgba(0, 0, 0, 0.35)",

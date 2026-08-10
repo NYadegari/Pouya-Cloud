@@ -15,6 +15,7 @@ import ordersRoutes from "./routes/orders.js";
 import customOrdersRoutes from "./routes/customOrders.js";
 import alertsRoutes from "./routes/alerts.js";
 import catalogRoutes from "./routes/catalog.js";
+import productSocialRoutes from "./routes/productSocial.js";
 import feedRoutes from "./routes/feed.js";
 import homeRoutes from "./routes/home.js";
 import adminRoutes from "./routes/admin.js";
@@ -60,6 +61,7 @@ app.use("/api/events", eventsRoutes);
 
 // Phase 4 — public surfaces
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/catalog", productSocialRoutes);
 app.use("/api/feed", feedRoutes);
 app.use("/api/home", homeRoutes);
 

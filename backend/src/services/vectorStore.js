@@ -208,14 +208,15 @@ export async function searchVectors(queryVector, { limit = 48, filter = null } =
     });
   }
 
-  const result = await getClient().search(COLLECTION, {
-    vector: queryVector,
+  const result = await getClient().query(COLLECTION, {
+    query: queryVector,
     limit,
     with_payload: true,
     filter: must.length ? { must } : undefined,
   });
 
-  return result.map((hit) => ({
+  const hits = result?.points || [];
+  return hits.map((hit) => ({
     productId: hit.payload?.productId,
     score: hit.score,
     payload: hit.payload,

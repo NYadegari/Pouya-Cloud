@@ -1,3 +1,4 @@
+import { serializeProductCard } from "./productDetail.js";
 import { CATEGORY_META } from "./seed.js";
 import { parseIntentLocal } from "./intentParser.js";
 import { parseIntentOpenAI, openaiConfigured } from "./openaiClient.js";
@@ -17,18 +18,7 @@ function labelFor(category) {
 
 function serializeProduct(p, score = null) {
   return {
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    description: p.description,
-    price: p.price,
-    currency: p.currency,
-    inStock: p.inStock,
-    imageUrl: p.imageUrl,
-    source: p.source,
-    category: p.category,
-    categoryLabel: labelFor(p.category),
-    brand: p.brand,
+    ...serializeProductCard(p),
     score: score == null ? undefined : Math.round(score * 1000) / 1000,
   };
 }

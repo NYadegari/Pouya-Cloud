@@ -2,24 +2,13 @@ import { Router } from "express";
 import { prisma } from "../db.js";
 import { CATEGORY_META } from "../services/seed.js";
 import { ragSearch } from "../services/ragSearch.js";
+import {
+  serializeProductCard,
+  serializeProductDetail,
+  labelFor,
+} from "../services/productDetail.js";
 
 const router = Router();
-
-function serializeProduct(p) {
-  return {
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    description: p.description,
-    price: p.price,
-    currency: p.currency,
-    inStock: p.inStock,
-    imageUrl: p.imageUrl,
-    source: p.source,
-    category: p.category,
-    brand: p.brand,
-  };
-}
 
 /** Owned-in-stock first, then other owned, then external */
 function ownedFirst(a, b) {
@@ -29,10 +18,6 @@ function ownedFirst(a, b) {
     return 2;
   };
   return rank(a) - rank(b) || a.title.localeCompare(b.title, "fa");
-}
-
-function labelFor(categoryKey) {
-  return CATEGORY_META.find((c) => c.key === categoryKey)?.labelFa || categoryKey;
 }
 
 /** Public category list with counts */
@@ -75,7 +60,7 @@ router.get("/browse", async (req, res, next) => {
       category,
       categoryLabel: category ? labelFor(category) : null,
       total: products.length,
-      products: products.map(serializeProduct),
+      products: products.map(serializeProductCard),
     });
   } catch (err) {
     next(err);
@@ -140,7 +125,7 @@ router.get("/search", async (req, res, next) => {
       category,
       categoryLabel: category ? labelFor(category) : null,
       total: products.length,
-      products: products.map(serializeProduct),
+      products: products.map(serializeProductCard),
       method: "keyword",
     });
   } catch (err) {
@@ -148,7 +133,7 @@ router.get("/search", async (req, res, next) => {
   }
 });
 
-/** Public PDP by id or slug */
+/** Public PDP by id or slug — includes similar + external/OOS fallbacks */
 router.get("/products/:idOrSlug", async (req, res, next) => {
   try {
     const key = req.params.idOrSlug;
@@ -160,12 +145,47 @@ router.get("/products/:idOrSlug", async (req, res, next) => {
       err.status = 404;
       throw err;
     }
+
+    const pool = await prisma.product.findMany({
+      where: {
+        id: { not: product.id },
+        OR: [
+          product.category ? { category: product.category } : undefined,
+          product.brand ? { brand: product.brand } : undefined,
+        ].filter(Boolean),
+      },
+      take: 48,
+    });
+
+    const scoreSimilar = (p) => {
+      let s = 0;
+      if (p.category && p.category === product.category) s += 4;
+      if (p.brand && p.brand === product.brand) s += 3;
+      if (p.source === "owned" && p.inStock) s += 2;
+      else if (p.source === "owned") s += 1;
+      const priceDelta = Math.abs(p.price - product.price) / Math.max(product.price, 1);
+      s += Math.max(0, 2 - priceDelta * 4);
+      return s;
+    };
+
+    const ranked = [...pool].sort((a, b) => scoreSimilar(b) - scoreSimilar(a));
+    const similar = ranked.slice(0, 8).map(serializeProductCard);
+
+    const alternatives = ranked
+      .filter((p) => {
+        if (!product.inStock || product.source !== "owned") {
+          return p.source === "external" || (p.source === "owned" && p.inStock);
+        }
+        return p.source === "external";
+      })
+      .slice(0, 6)
+      .map(serializeProductCard);
+
     res.json({
       ok: true,
-      product: {
-        ...serializeProduct(product),
-        categoryLabel: labelFor(product.category),
-      },
+      product: serializeProductDetail(product),
+      similar,
+      alternatives,
     });
   } catch (err) {
     next(err);

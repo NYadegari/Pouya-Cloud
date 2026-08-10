@@ -54,6 +54,9 @@ export default function CartPage() {
         items: ownedItems.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
+          variantId: i.variantId || null,
+          colorName: i.colorName || null,
+          unitPrice: i.price,
         })),
       });
       cart.clear();
@@ -86,7 +89,11 @@ export default function CartPage() {
           سبد خرید
         </h1>
         <p className="mt-2 text-sm text-mute">
-          سفارش فقط برای کالاهای خودیِ موجود ثبت می‌شود.
+          سفارش فقط برای کالاهای خودیِ موجود ثبت می‌شود. می‌توانید از صفحهٔ{" "}
+          <a href="/orders" className="text-accent hover:underline">
+            سفارش‌ها
+          </a>{" "}
+          هم ثبت کنید.
         </p>
 
         {error && (
@@ -119,7 +126,7 @@ export default function CartPage() {
           <div className="mt-8 space-y-4">
             {items.map((item) => (
               <div
-                key={item.productId}
+                key={`${item.productId}::${item.variantId || ""}`}
                 className="glass flex flex-col gap-4 rounded-[22px] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
@@ -129,6 +136,17 @@ export default function CartPage() {
                   >
                     {item.title}
                   </a>
+                  {item.colorName && (
+                    <p className="mt-1 flex items-center gap-2 text-xs text-mute">
+                      {item.colorHex && (
+                        <span
+                          className="inline-block h-3 w-3 rounded-full border border-white/20"
+                          style={{ backgroundColor: item.colorHex }}
+                        />
+                      )}
+                      رنگ: {item.colorName}
+                    </p>
+                  )}
                   <p className="mt-1 text-sm text-mute" dir="ltr">
                     {formatPrice(item.price, item.currency)}
                   </p>
@@ -143,7 +161,11 @@ export default function CartPage() {
                       type="button"
                       className="px-3 py-2 text-mute hover:text-white"
                       onClick={() =>
-                        cart.setQty(item.productId, item.quantity - 1)
+                        cart.setQty(
+                          item.productId,
+                          item.quantity - 1,
+                          item.variantId
+                        )
                       }
                     >
                       −
@@ -155,7 +177,11 @@ export default function CartPage() {
                       type="button"
                       className="px-3 py-2 text-mute hover:text-white"
                       onClick={() =>
-                        cart.setQty(item.productId, item.quantity + 1)
+                        cart.setQty(
+                          item.productId,
+                          item.quantity + 1,
+                          item.variantId
+                        )
                       }
                     >
                       +
@@ -164,7 +190,9 @@ export default function CartPage() {
                   <button
                     type="button"
                     className="text-xs text-red-300 hover:underline"
-                    onClick={() => cart.remove(item.productId)}
+                    onClick={() =>
+                      cart.remove(item.productId, item.variantId)
+                    }
                   >
                     حذف
                   </button>

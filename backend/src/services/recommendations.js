@@ -8,26 +8,14 @@ import { CATEGORY_META } from "./seed.js";
 import { normalize } from "./localEmbedder.js";
 import { embedQuery, loadEmbeddedCatalog } from "./embeddingService.js";
 import { cosineSimilarity } from "./vectorMath.js";
+import { serializeProductCard } from "./productDetail.js";
 
 function labelFor(category) {
   return CATEGORY_META.find((c) => c.key === category)?.labelFa || category;
 }
 
 function serializeProduct(p) {
-  return {
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    description: p.description,
-    price: p.price,
-    currency: p.currency,
-    inStock: p.inStock,
-    imageUrl: p.imageUrl,
-    source: p.source,
-    category: p.category,
-    categoryLabel: labelFor(p.category),
-    brand: p.brand,
-  };
+  return serializeProductCard(p);
 }
 
 function ownedBoost(p) {

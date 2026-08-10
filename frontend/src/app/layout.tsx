@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { Syne, Vazirmatn } from "next/font/google";
+import { Vazirmatn } from "next/font/google";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
   variable: "--font-vazirmatn",
   display: "swap",
-});
-
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-syne",
-  display: "swap",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -25,8 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" className={`dark ${vazirmatn.variable} ${syne.variable}`}>
-      <body className="font-sans">
+    <html lang="fa" dir="rtl" className={`dark ${vazirmatn.variable}`}>
+      <body className={`${vazirmatn.className} font-sans antialiased`}>
         {children}
       </body>
     </html>

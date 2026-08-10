@@ -1,7 +1,8 @@
 import { prisma } from "../db.js";
+import { buildPdpFields } from "./productDetail.js";
 
-/** Bump to force wipe + reseed on next boot */
-const SEED_VERSION = "real-brands-v1";
+/** Catalog seed version label (enrichment is additive; no wipe for PDP fields) */
+const SEED_VERSION = "real-brands-pdp-v2";
 
 export const CATEGORY_META = [
   { key: "phones", labelFa: "موبایل" },
@@ -207,7 +208,7 @@ function buildRealCatalog() {
     // ~82% owned, ~15% OOS, rest external offers
     const source = idx % 6 === 0 ? "external" : "owned";
     const inStock = idx % 9 !== 0;
-    return {
+    const base = {
       slug,
       title,
       description: `${description} برند ${brand}.`,
@@ -219,6 +220,7 @@ function buildRealCatalog() {
       category,
       brand,
     };
+    return { ...base, ...buildPdpFields(base) };
   });
 }
 
@@ -238,7 +240,14 @@ export async function ensureCatalogSeed() {
     appleCount >= 15 && samsungCount >= 15 && xiaomiCount >= 15;
 
   if (looksLikeRealBrands && total >= data.length) {
-    return { seeded: false, count: total, version: SEED_VERSION };
+    const { ensureProductPdpFields } = await import("./productDetail.js");
+    const enrich = await ensureProductPdpFields(prisma);
+    return {
+      seeded: false,
+      count: total,
+      version: SEED_VERSION,
+      pdpEnriched: enrich.updated,
+    };
   }
 
   await prisma.product.deleteMany();

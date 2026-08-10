@@ -1,3 +1,15 @@
+export type SpecItem = { key: string; value: string };
+export type SpecGroup = { title: string; items: SpecItem[] };
+
+export type ColorVariant = {
+  id: string;
+  name: string;
+  hex: string;
+  price: number;
+  inStock: boolean;
+  imageUrl?: string | null;
+};
+
 /** Format IRT-style integer prices for Persian UI */
 export function formatPrice(amount: number, currency = "IRT") {
   const n = Number(amount) || 0;
@@ -12,11 +24,22 @@ export type Product = {
   id: string;
   slug: string;
   title: string;
+  subtitle?: string;
   description?: string;
+  longDescription?: string;
+  expertReview?: string;
   price: number;
   currency: string;
   inStock: boolean;
   imageUrl?: string | null;
+  images?: string[];
+  colorVariants?: ColorVariant[];
+  highlights?: string[];
+  specs?: { groups?: SpecGroup[] };
+  warranty?: string;
+  rating?: number;
+  reviewCount?: number;
+  featured?: boolean;
   source: string;
   category?: string | null;
   categoryLabel?: string | null;

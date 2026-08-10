@@ -41,11 +41,23 @@ const createOrderSchema = z.object({
       z.object({
         productId: z.string().min(1),
         quantity: z.number().int().positive().max(99).default(1),
+        variantId: z.string().max(64).optional().nullable(),
+        colorName: z.string().max(64).optional().nullable(),
+        unitPrice: z.number().int().nonnegative().optional(),
       })
     )
     .min(1),
   note: z.string().max(500).optional(),
 });
+
+function parseColorVariants(raw) {
+  try {
+    const list = JSON.parse(raw || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
 
 function serializeOrder(order) {
   const meta = ORDER_STATUS_META[order.status] || {
@@ -103,22 +115,40 @@ router.post("/", requireAuth, async (req, res, next) => {
         err.status = 400;
         throw err;
       }
-      if (!product.inStock) {
-        const err = new Error(`Out of stock: ${product.title}`);
+
+      const variants = parseColorVariants(product.colorVariants);
+      const variant = item.variantId
+        ? variants.find((v) => v.id === item.variantId)
+        : null;
+
+      const inStock = variant
+        ? Boolean(variant.inStock)
+        : Boolean(product.inStock);
+      if (!inStock) {
+        const err = new Error(
+          `Out of stock: ${product.title}${variant ? ` (${variant.name})` : ""}`
+        );
         err.status = 400;
         throw err;
       }
-      const lineTotal = product.price * item.quantity;
+
+      const unitPrice = variant
+        ? Number(variant.price)
+        : Number(product.price);
+      const lineTotal = unitPrice * item.quantity;
       total += lineTotal;
       lineItems.push({
         productId: product.id,
         slug: product.slug,
         title: product.title,
-        unitPrice: product.price,
+        unitPrice,
         quantity: item.quantity,
         lineTotal,
         category: product.category,
         brand: product.brand,
+        variantId: variant?.id || item.variantId || null,
+        colorName: variant?.name || item.colorName || null,
+        colorHex: variant?.hex || null,
       });
     }
 
