@@ -45,17 +45,26 @@ export async function mergeGuestIntoUser({ userId, guestSessionId }) {
   const guestAff = safeJson(guest.affinityScores);
   const userAff = safeJson(existing.affinityScores);
 
+  // Merge JSON blobs (shallow).
+  // IMPORTANT: clear guest.sessionId BEFORE assigning it to existing —
+  // SQLite enforces UNIQUE per-statement inside a transaction.
+  const takeSessionId = guest.sessionId || existing.sessionId;
+
   await prisma.$transaction([
     prisma.behaviorEvent.updateMany({
       where: { profileId: guest.id },
       data: { profileId: existing.id, userId },
     }),
     prisma.digitalProfile.update({
+      where: { id: guest.id },
+      data: { sessionId: null, userId: null },
+    }),
+    prisma.digitalProfile.update({
       where: { id: existing.id },
       data: {
         preferences: JSON.stringify({ ...guestPrefs, ...userPrefs }),
         affinityScores: JSON.stringify({ ...guestAff, ...userAff }),
-        sessionId: guest.sessionId || existing.sessionId,
+        sessionId: takeSessionId,
       },
     }),
     prisma.digitalProfile.delete({ where: { id: guest.id } }),

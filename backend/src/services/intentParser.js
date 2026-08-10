@@ -3,7 +3,7 @@ import { normalize } from "./localEmbedder.js";
 
 const CATEGORY_ALIASES = [
   { key: "laptops", words: ["لپتاپ", "لپ تاپ", "لپ‌تاپ", "نوت بوک", "نوت‌بوک", "notebook", "laptop", "اولترابوک", "مک‌بوک", "مک بوک", "macbook", "مکبوک"] },
-  { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco"] },
+  { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco", "شیائومی", "xiaomi"] },
   { key: "tablets", words: ["تبلت", "آیپد", "ایپد", "ipad", "تب سامسونگ", "galaxy tab", "پد"] },
   { key: "audio", words: ["هدفون", "ایرفون", "اسپیکر", "میکروفون", "ساندبار", "هدست", "صوتی", "ایرپاد", "ایرپادز", "airpods", "بادز", "buds", "هندزفری", "نویزکنسلینگ", "نویز کنسلینگ"] },
   { key: "wearables", words: ["ساعت هوشمند", "اسمارت واچ", "بند تناسب", "پوشیدنی", "فیتنس", "اپل واچ", "apple watch", "گلکسی واچ"] },
@@ -122,7 +122,7 @@ export function extractCategory(rawQuery) {
 }
 
 const BRAND_ALIASES = [
-  { brand: "Apple", words: ["اپل", "apple", "آیفون", "iphone", "مک‌بوک", "مک بوک", "macbook", "ایرپاد", "ایرپادز", "airpods", "آیپد", "ایپد", "ipad", "اپل واچ"] },
+  { brand: "Apple", words: ["اپل", "apple", "آیفون", "iphone", "مک‌بوک", "مک بوک", "مکبوک", "macbook", "ایرپاد", "ایرپادز", "airpods", "آیپد", "ایپد", "ipad", "اپل واچ", "مک"] },
   { brand: "Samsung", words: ["سامسونگ", "samsung", "گلکسی", "galaxy", "بادز"] },
   { brand: "Xiaomi", words: ["شیائومی", "xiaomi", "ردمی", "redmi", "پوکو", "poco"] },
 ];

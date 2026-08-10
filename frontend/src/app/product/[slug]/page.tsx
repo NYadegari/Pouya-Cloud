@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
+import { recentAffinity } from "@/lib/recentSearches";
 import { formatPrice, type Product } from "@/lib/format";
 import { ShopHeader } from "@/components/ShopHeader";
 
@@ -24,6 +25,15 @@ export default function ProductPage() {
       try {
         const data = await api.product(slug);
         setProduct(data.product);
+        if (data.product?.id) {
+          recentAffinity.rememberView({
+            productId: data.product.id,
+            slug: data.product.slug,
+            title: data.product.title,
+            category: data.product.category,
+            brand: data.product.brand,
+          });
+        }
         await api.track("product_viewed", {
           slug,
           productId: data.product?.id,
@@ -57,6 +67,13 @@ export default function ProductPage() {
     });
     setInfo("به سبد اضافه شد.");
     setError(null);
+    recentAffinity.rememberCart({
+      productId: product.id,
+      slug: product.slug,
+      title: product.title,
+      category: product.category,
+      brand: product.brand,
+    });
     api.track("add_to_cart", {
       productId: product.id,
       category: product.category,

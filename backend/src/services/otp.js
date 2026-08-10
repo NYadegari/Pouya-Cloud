@@ -76,7 +76,7 @@ export async function requestOtp({ email, phone }) {
   });
   if (recent) {
     const err = new Error(
-      `Please wait ${cooldownSec}s before requesting another code`
+      `لطفاً ${cooldownSec} ثانیه صبر کنید و دوباره کد بخواهید`
     );
     err.status = 429;
     throw err;
@@ -112,12 +112,12 @@ export async function verifyOtpCode({ email, phone, code }) {
   const hasPhone = Boolean(phone);
 
   if (hasEmail === hasPhone) {
-    const err = new Error("Provide exactly one of: email or phone");
+    const err = new Error("لطفاً فقط یکی از ایمیل یا موبایل را بفرستید");
     err.status = 400;
     throw err;
   }
   if (!code || String(code).length < 4) {
-    const err = new Error("Verification code is required");
+    const err = new Error("کد تأیید لازم است");
     err.status = 400;
     throw err;
   }
@@ -138,13 +138,15 @@ export async function verifyOtpCode({ email, phone, code }) {
   });
 
   if (!challenge) {
-    const err = new Error("No active verification code. Request a new one.");
+    const err = new Error(
+      "کد فعالی وجود ندارد. دوباره درخواست کد بدهید."
+    );
     err.status = 400;
     throw err;
   }
 
   if (challenge.attempts >= 5) {
-    const err = new Error("Too many attempts. Request a new code.");
+    const err = new Error("تعداد تلاش زیاد بود. کد جدید بگیرید.");
     err.status = 429;
     throw err;
   }
@@ -154,16 +156,21 @@ export async function verifyOtpCode({ email, phone, code }) {
     data: { attempts: { increment: 1 } },
   });
 
-  if (challenge.codeHash !== hashOtp(code)) {
-    const err = new Error("Invalid verification code");
+  if (challenge.codeHash !== hashOtp(String(code).trim())) {
+    const err = new Error("کد تأیید نادرست است");
     err.status = 400;
     throw err;
   }
 
+  // Do NOT consume yet — caller must call consumeOtp after session succeeds
+  return { channel, destination, challengeId: challenge.id };
+}
+
+/** Mark OTP used — call only after login/register fully succeeds */
+export async function consumeOtp(challengeId) {
+  if (!challengeId) return;
   await prisma.otpChallenge.update({
-    where: { id: challenge.id },
+    where: { id: challengeId },
     data: { consumedAt: new Date() },
   });
-
-  return { channel, destination };
 }

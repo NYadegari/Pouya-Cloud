@@ -8,7 +8,7 @@ Hybrid marketplace — Phase 0/1 focuses on **User Management** (guest cookie + 
 | --- | --- |
 | `backend/` | Node.js Express API + Prisma (SQLite) |
 | `frontend/` | Next.js dark UI |
-| `docs/` | Phase 1 SE documentation |
+| `docs/` | Short project overview + Phase 0 decisions |
 
 ## Phase 0 decisions (locked)
 
@@ -50,6 +50,29 @@ Based on [melipayamak-node](https://github.com/Melipayamak/melipayamak-node). Pu
 | `MELIPAYAMAK_OTP_TEXT` | optional | Text for plain send; use `{code}` |
 
 Without credentials, phone OTP falls back to console in development.
+
+### Vector store (Qdrant ANN)
+
+Product metadata stays in SQLite; dense embeddings can live in **Qdrant** for scalable similarity search (HNSW). Without Qdrant, the API keeps using JSON vectors in SQLite.
+
+```bash
+# Start Qdrant
+docker compose up -d qdrant
+# → http://127.0.0.1:6333
+
+cd backend
+# VECTOR_STORE=qdrant in .env
+npm run vectors:sync
+```
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VECTOR_STORE` | `sqlite` | `sqlite` or `qdrant` |
+| `QDRANT_URL` | `http://127.0.0.1:6333` | Qdrant REST URL |
+| `QDRANT_COLLECTION` | `pouya_products` | Collection name |
+| `QDRANT_API_KEY` | — | Optional API key |
+
+Admin: `GET /api/admin/vectors/status`, `POST /api/admin/vectors/sync`. Smart-search method suffix includes `+qdrant` when ANN is active.
 
 ## Useful API routes
 

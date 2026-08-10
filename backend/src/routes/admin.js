@@ -15,8 +15,15 @@ import {
   ensureProductEmbeddings,
   embedDocuments,
   activeEmbedModel,
+  removeVector,
+  syncSqliteEmbeddingsToQdrant,
 } from "../services/embeddingService.js";
 import { productEmbedText } from "../services/localEmbedder.js";
+import {
+  upsertVectors,
+  vectorStoreStatus,
+  vectorStoreMode,
+} from "../services/vectorStore.js";
 
 const router = Router();
 
@@ -72,7 +79,7 @@ async function refreshEmbedding(product) {
   try {
     const text = productEmbedText(product, labelFor(product.category));
     const { vectors, model } = await embedDocuments([text]);
-    await prisma.product.update({
+    const updated = await prisma.product.update({
       where: { id: product.id },
       data: {
         embedding: JSON.stringify(vectors[0]),
@@ -80,6 +87,9 @@ async function refreshEmbedding(product) {
         embeddingText: text,
       },
     });
+    if (vectorStoreMode() === "qdrant") {
+      await upsertVectors([{ product: updated, vector: vectors[0] }]);
+    }
   } catch (err) {
     console.warn("Admin product embedding refresh failed:", err.message);
   }
@@ -178,11 +188,34 @@ router.get("/products", requireAdmin, async (req, res, next) => {
   }
 });
 
-/** POST /api/admin/products/reindex — rebuild all embeddings */
+/** POST /api/admin/products/reindex — rebuild all embeddings (+ Qdrant sync) */
 router.post("/products/reindex", requireAdmin, async (_req, res, next) => {
   try {
     const result = await ensureProductEmbeddings({ force: true });
     res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** POST /api/admin/vectors/sync — push SQLite embeddings → Qdrant */
+router.post("/vectors/sync", requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await syncSqliteEmbeddingsToQdrant({
+      forceCollection: true,
+      embeddingModel: activeEmbedModel(),
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** GET /api/admin/vectors/status */
+router.get("/vectors/status", requireAdmin, async (_req, res, next) => {
+  try {
+    const status = await vectorStoreStatus();
+    res.json({ ok: true, status });
   } catch (err) {
     next(err);
   }
@@ -320,6 +353,7 @@ router.delete("/products/:id", requireAdmin, async (req, res, next) => {
       throw err;
     }
     await prisma.product.delete({ where: { id: existing.id } });
+    await removeVector(existing.id).catch(() => {});
     res.json({ ok: true, deletedId: existing.id });
   } catch (err) {
     next(err);

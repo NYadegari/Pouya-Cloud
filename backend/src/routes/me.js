@@ -9,6 +9,7 @@ import {
   normalizePhone,
   requestOtp,
   verifyOtpCode,
+  consumeOtp,
 } from "../services/otp.js";
 import { publicProfile, publicUser } from "../services/session.js";
 import { logAuth } from "../services/authLog.js";
@@ -283,6 +284,7 @@ router.post("/identity/confirm", requireAuth, identityLimiter, async (req, res, 
       where: { id: req.user.id },
       data,
     });
+    await consumeOtp(verified.challengeId);
 
     logAuth("identity_changed", {
       userId: user.id,

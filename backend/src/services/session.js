@@ -38,6 +38,11 @@ export async function establishAuthSession({
     const profile = await prisma.digitalProfile.findUnique({
       where: { userId: user.id },
     });
+    // Free sessionId if an orphan guest row somehow holds it (defensive)
+    await prisma.digitalProfile.updateMany({
+      where: { sessionId, NOT: { userId: user.id } },
+      data: { sessionId: null },
+    });
     if (profile) {
       await prisma.digitalProfile.update({
         where: { id: profile.id },

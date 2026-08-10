@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
 
@@ -9,24 +10,44 @@ type Props = {
 };
 
 export function ShopHeader({ active = "home" }: Props) {
+  const pathname = usePathname();
   const [authenticated, setAuthenticated] = useState(false);
   const [cartCount, setCartCount] = useState(0);
 
-  useEffect(() => {
+  const syncAuth = useCallback(() => {
     api
       .session()
       .then((s) => setAuthenticated(Boolean(s.authenticated)))
-      .catch(() => setAuthenticated(false));
-
-    const sync = () => setCartCount(cart.count());
-    sync();
-    window.addEventListener("pc-cart-changed", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("pc-cart-changed", sync);
-      window.removeEventListener("storage", sync);
-    };
+      .catch(() =>
+        api
+          .me()
+          .then((m) => setAuthenticated(Boolean(m.authenticated)))
+          .catch(() => setAuthenticated(false))
+      );
   }, []);
+
+  useEffect(() => {
+    syncAuth();
+
+    const syncCart = () => setCartCount(cart.count());
+    syncCart();
+
+    const onAuth = () => syncAuth();
+    window.addEventListener("pc-auth-changed", onAuth);
+    window.addEventListener("pc-cart-changed", syncCart);
+    window.addEventListener("storage", syncCart);
+    window.addEventListener("pageshow", onAuth);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") onAuth();
+    });
+
+    return () => {
+      window.removeEventListener("pc-auth-changed", onAuth);
+      window.removeEventListener("pc-cart-changed", syncCart);
+      window.removeEventListener("storage", syncCart);
+      window.removeEventListener("pageshow", onAuth);
+    };
+  }, [syncAuth, pathname]);
 
   const link = (key: string, href: string, label: string) => (
     <a

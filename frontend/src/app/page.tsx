@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
-import { recentSearches } from "@/lib/recentSearches";
+import { recentAffinity } from "@/lib/recentSearches";
 import { ShopHeader } from "@/components/ShopHeader";
 import { ProductCard } from "@/components/ProductCard";
 import type { Product } from "@/lib/format";
@@ -19,45 +20,78 @@ type HomeFeed = {
   personalized?: boolean;
   reasons?: string[];
   recentQueries?: string[];
+  affinity?: {
+    categories?: { key: string; label: string; score: number }[];
+    brands?: { key: string; score: number }[];
+  };
   sections?: HomeSection[];
 };
 
 export default function HomePage() {
+  const pathname = usePathname();
   const [feed, setFeed] = useState<HomeFeed | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string | null>(null);
   const [authed, setAuthed] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const me = await api.me().catch(() => null);
-        if (me?.authenticated) {
-          setAuthed(true);
-          setGreeting(
-            me.user?.firstName || me.user?.phone || me.user?.email || null
-          );
-        }
-        const cartIds = cart.getAll().map((i) => i.productId).join(",");
-        const queries = recentSearches.queries(5).join("|");
-        const searchIds = recentSearches.productIds(24).join(",");
-        const data = await api.home({
-          cartIds: cartIds || undefined,
-          queries: queries || undefined,
-          searchIds: searchIds || undefined,
-          limit: 12,
-        });
-        setFeed(data.feed || null);
-        await api.track("home_viewed", { path: "/" }).catch(() => {});
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "بارگذاری خانه ناموفق بود");
-      } finally {
-        setLoading(false);
+  const loadFeed = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const me = await api.me().catch(() => null);
+      if (me?.authenticated) {
+        setAuthed(true);
+        setGreeting(
+          me.user?.firstName || me.user?.phone || me.user?.email || null
+        );
+      } else {
+        setAuthed(false);
       }
-    })();
+      const cartIds = cart.getAll().map((i) => i.productId);
+      const signals = recentAffinity.exportSignals();
+      const data = await api.homeFeed({
+        signals,
+        cartIds,
+        limit: 12,
+      });
+      setFeed(data.feed || null);
+      await api.track("home_viewed", { path: "/" }).catch(() => {});
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "بارگذاری خانه ناموفق بود");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  // Reload whenever user lands on Home (including back from /shop)
+  useEffect(() => {
+    if (pathname === "/") loadFeed();
+  }, [pathname, loadFeed]);
+
+  // Refresh when affinity data changes (search, view, cart, category)
+  useEffect(() => {
+    const onAffinity = () => {
+      if (pathname === "/") loadFeed();
+    };
+    window.addEventListener("pc-affinity-changed", onAffinity);
+    return () => window.removeEventListener("pc-affinity-changed", onAffinity);
+  }, [pathname, loadFeed]);
+
+  // Also refresh when tab becomes visible again
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible" && pathname === "/") {
+        loadFeed();
+      }
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [pathname, loadFeed]);
 
   return (
     <div className="min-h-screen">
@@ -69,8 +103,7 @@ export default function HomePage() {
             {greeting ? `سلام ${greeting}` : "پیشنهادهای شما"}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">
-            بر اساس جست‌وجوها، سبد خرید و سفارش‌های قبلی، کالاهای مرتبط نشان
-            داده می‌شوند.
+            بر اساس همهٔ جست‌وجوها، بازدیدها و سبد خرید — نه فقط آخرین عمل.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <a
@@ -90,6 +123,30 @@ export default function HomePage() {
             )}
           </div>
         </section>
+
+        {feed?.affinity &&
+          (feed.affinity.categories?.length || feed.affinity.brands?.length) ? (
+          <div className="flex flex-wrap gap-2">
+            {feed.affinity.categories?.map((c) => (
+              <a
+                key={c.key}
+                href={`/shop?category=${encodeURIComponent(c.key)}`}
+                className="rounded-full border border-line/70 bg-panel/40 px-3 py-1 text-[11px] text-mute hover:border-accent/40 hover:text-accent"
+              >
+                {c.label}
+              </a>
+            ))}
+            {feed.affinity.brands?.map((b) => (
+              <a
+                key={b.key}
+                href={`/shop?q=${encodeURIComponent(b.key)}`}
+                className="rounded-full border border-warm/30 bg-warm/5 px-3 py-1 text-[11px] text-warm hover:bg-warm/10"
+              >
+                {b.key}
+              </a>
+            ))}
+          </div>
+        ) : null}
 
         {feed?.reasons && feed.reasons.length > 0 && (
           <div className="flex flex-wrap gap-2">

@@ -1,0 +1,1335 @@
+% !TEX program = xelatex
+% Phase 1 — Software Engineering Document
+% Compile: latexmk -xelatex PHASE1_SOFTWARE_ENGINEERING.tex
+\documentclass[11pt,a4paper]{article}
+
+% ─── Encoding & fonts ───────────────────────────────────────────
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{persian}
+
+\setmainfont{Helvetica Neue}[
+  Ligatures = TeX,
+  UprightFont = *,
+  BoldFont = * Bold,
+  ItalicFont = * Italic,
+  BoldItalicFont = * Bold Italic,
+]
+\setsansfont{Helvetica Neue}
+\newfontfamily\persianfont{Geeza Pro}
+
+% ─── Page & layout ──────────────────────────────────────────────
+\usepackage[
+  top=2.4cm, bottom=2.2cm,
+  left=2.2cm, right=2.2cm,
+  headheight=22pt
+]{geometry}
+\usepackage{setspace}
+\setstretch{1.18}
+\usepackage{microtype}
+\usepackage{parskip}
+
+% ─── Colors (slate + teal — modern, not purple) ─────────────────
+\usepackage[dvipsnames,svgnames,x11names]{xcolor}
+\definecolor{Ink}{HTML}{0F172A}
+\definecolor{Slate}{HTML}{334155}
+\definecolor{Muted}{HTML}{64748B}
+\definecolor{Line}{HTML}{E2E8F0}
+\definecolor{Surface}{HTML}{F8FAFC}
+\definecolor{Accent}{HTML}{0D9488}
+\definecolor{AccentDark}{HTML}{0F766E}
+\definecolor{AccentSoft}{HTML}{CCFBF1}
+\definecolor{Warn}{HTML}{C2410C}
+\definecolor{WarnSoft}{HTML}{FFEDD5}
+\definecolor{Info}{HTML}{0369A1}
+\definecolor{InfoSoft}{HTML}{E0F2FE}
+
+\color{Ink}
+
+% ─── Typography helpers ─────────────────────────────────────────
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{csquotes}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cleveref}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{pgfgantt}
+\usepackage{float}
+\usetikzlibrary{
+  arrows.meta, positioning, shapes.geometric, shapes.multipart,
+  fit, calc, backgrounds, decorations.pathreplacing, chains, shadows
+}
+
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=AccentDark,
+  urlcolor=AccentDark,
+  citecolor=AccentDark,
+  pdftitle={Phase 1 Software Engineering Document},
+  pdfauthor={Pouya Cloud},
+}
+
+\setlist[itemize]{leftmargin=1.2em, itemsep=0.25em, topsep=0.35em}
+\setlist[enumerate]{leftmargin=1.4em, itemsep=0.25em, topsep=0.35em}
+
+% ─── Section / subsection titles ────────────────────────────────
+\newcommand{\sectionnumberbox}[1]{%
+  \tikz[baseline=(n.base)]{%
+    \node[
+      fill=Accent,
+      text=white,
+      font=\sffamily\Large\bfseries,
+      rounded corners=3.5pt,
+      inner xsep=7pt,
+      inner ysep=4pt,
+      minimum width=1.55em,
+      minimum height=1.55em,
+      align=center
+    ] (n) {#1};%
+  }%
+}
+
+\newcommand{\sectionrule}{%
+  \tikz{%
+    \fill[Accent] (0,0) rectangle (2.6em,2.5pt);%
+    \fill[Line] (2.6em,0) rectangle (\textwidth,0.6pt);%
+  }%
+}
+
+\newcommand{\subsectionrule}{%
+  \tikz{%
+    \fill[Accent!50] (0,0) rectangle (1.6em,1.8pt);%
+    \fill[Line] (1.6em,0) rectangle (\textwidth,0.45pt);%
+  }%
+}
+
+\titleformat{\section}
+  {\sffamily\LARGE\bfseries\color{Ink}\filright}
+  {\sectionnumberbox{\thesection}}
+  {0.75em}{}
+  [\vspace{0.35em}{\noindent\sectionrule}]
+
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{Slate}\filright}
+  {%
+    \tikz[baseline=(s.base)]{%
+      \node[
+        fill=AccentSoft,
+        text=AccentDark,
+        font=\sffamily\bfseries\small,
+        rounded corners=2.5pt,
+        inner xsep=5.5pt,
+        inner ysep=2pt
+      ] (s) {\thesubsection};%
+    }%
+  }
+  {0.55em}{}
+  [\vspace{0.22em}{\noindent\subsectionrule}]
+
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{Slate}}
+  {\textcolor{Accent}{\rule[-0.15em]{2.5pt}{0.95em}}\hspace{0.45em}\textcolor{Muted}{\thesubsubsection}}
+  {0.4em}{}
+
+\titlespacing*{\section}{0pt}{1.85em}{1.05em}
+\titlespacing*{\subsection}{0pt}{1.35em}{0.55em}
+\titlespacing*{\subsubsection}{0pt}{1.0em}{0.35em}
+
+% ─── Header / footer ────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{Muted}Pouya Cloud \textperiodcentered{} Phase 1}
+\fancyhead[R]{\small\color{Muted}Software Engineering}
+\fancyfoot[L]{\small\color{Muted}v0.1.0 \textperiodcentered{} Draft}
+\fancyfoot[R]{\small\color{Muted}\thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Line}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{Line}\leaders\hrule height \footrulewidth\hfill}}
+
+% ─── Custom boxes ───────────────────────────────────────────────
+\newtcolorbox{visionbox}{
+  enhanced, breakable,
+  colback=AccentSoft, colframe=Accent,
+  boxrule=0pt, leftrule=3.5pt,
+  arc=2pt, left=10pt, right=10pt, top=8pt, bottom=8pt,
+  fontupper=\itshape\color{AccentDark},
+}
+
+\newtcolorbox{infobox}[1][Note]{
+  enhanced, breakable,
+  colback=InfoSoft, colframe=Info,
+  boxrule=0pt, leftrule=3.5pt,
+  arc=2pt, left=10pt, right=10pt, top=8pt, bottom=8pt,
+  title=#1, fonttitle=\bfseries\color{Info},
+  coltitle=Info, attach title to upper={\par},
+}
+
+\newtcolorbox{warnbox}[1][Risk]{
+  enhanced, breakable,
+  colback=WarnSoft, colframe=Warn,
+  boxrule=0pt, leftrule=3.5pt,
+  arc=2pt, left=10pt, right=10pt, top=8pt, bottom=8pt,
+  title=#1, fonttitle=\bfseries\color{Warn},
+  coltitle=Warn, attach title to upper={\par},
+}
+
+\newtcolorbox{metakv}{
+  enhanced,
+  colback=Surface, colframe=Line,
+  boxrule=0.6pt, arc=4pt,
+  left=14pt, right=14pt, top=12pt, bottom=12pt,
+  before skip=0pt, after skip=0pt,
+}
+
+% Cover metadata row: fixed label gutter, even vertical rhythm
+\newcommand{\metarow}[2]{%
+  \noindent
+  \makebox[3.6cm][l]{\textcolor{Muted}{\sffamily\bfseries #1}}%
+  \textcolor{Ink}{\sffamily #2}%
+  \par\vspace{0.55em}%
+}
+\newcommand{\metarowlast}[2]{%
+  \noindent
+  \makebox[3.6cm][l]{\textcolor{Muted}{\sffamily\bfseries #1}}%
+  \textcolor{Ink}{\sffamily #2}%
+  \par
+}
+
+\newcommand{\pill}[1]{%
+  \tikz[baseline=(p.base)]{
+    \node[fill=AccentSoft, text=AccentDark, rounded corners=3pt,
+          inner xsep=7pt, inner ysep=2.5pt, font=\scriptsize\bfseries\sffamily] (p) {#1};
+  }%
+}
+
+\newcommand{\kpi}[2]{%
+  \begin{tcolorbox}[
+    enhanced, width=0.48\textwidth, nobeforeafter,
+    colback=Surface, colframe=Line, boxrule=0.6pt, arc=3pt,
+    left=8pt, right=8pt, top=8pt, bottom=8pt,
+    equal height group=kpi
+  ]
+  {\scriptsize\color{Muted}\bfseries\MakeUppercase{#1}}\\[2pt]
+  {\large\bfseries\color{AccentDark}#2}
+  \end{tcolorbox}%
+}
+
+% ─── Table styling ──────────────────────────────────────────────
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ─── TikZ styles ────────────────────────────────────────────────
+\tikzset{
+  svc/.style={
+    draw=Line, fill=Surface, rounded corners=3pt,
+    align=center, font=\scriptsize\bfseries, text=Ink,
+    minimum width=2.1cm, minimum height=0.85cm, inner sep=3pt
+  },
+  layer/.style={
+    draw=Accent!40, fill=AccentSoft, rounded corners=4pt,
+    align=center, font=\scriptsize, inner sep=6pt
+  },
+  actor/.style={
+    circle, draw=AccentDark, fill=AccentSoft,
+    font=\scriptsize\bfseries, minimum size=0.9cm
+  },
+  usecase/.style={
+    ellipse, draw=Slate, fill=white, align=center,
+    font=\scriptsize, inner sep=2pt, minimum width=2.4cm
+  },
+  seqbox/.style={
+    draw=Line, fill=Surface, rounded corners=2pt,
+    font=\scriptsize\bfseries, minimum width=1.5cm, minimum height=0.55cm
+  },
+  arrow/.style={-{Latex}, AccentDark, thick},
+  softarrow/.style={-{Latex}, Muted, thin},
+}
+
+% ════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ─── COVER ──────────────────────────────────────────────────────
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[Ink] (current page.south west) rectangle (current page.north east);
+  \fill[Accent]
+    ([yshift=0cm]current page.south west) --
+    ([yshift=4.2cm]current page.south west) --
+    ([xshift=8cm, yshift=2.8cm]current page.south west) --
+    ([xshift=0cm]current page.south east) --
+    (current page.south east) -- cycle;
+  \fill[AccentDark]
+    ([yshift=0cm]current page.south west) --
+    ([yshift=1.6cm]current page.south west) --
+    ([xshift=14cm, yshift=0.6cm]current page.south west) --
+    (current page.south east) -- cycle;
+  \node[anchor=north west, text=white, font=\LARGE\bfseries]
+    at ([xshift=2.2cm, yshift=-2.2cm]current page.north west)
+    {POUYA CLOUD};
+  \node[anchor=north west, text=AccentSoft, font=\small]
+    at ([xshift=2.2cm, yshift=-3.0cm]current page.north west)
+    {INTELLIGENT HYBRID MARKETPLACE};
+\end{tikzpicture}
+
+\vspace*{4.8cm}
+\begin{english}
+\color{white}
+\noindent{\fontsize{28}{34}\selectfont\bfseries Phase~1}\\[0.35em]
+\noindent{\fontsize{26}{32}\selectfont\bfseries Software Engineering Document}\\[0.75em]
+\noindent{\Large Vision \textperiodcentered{} Scope \textperiodcentered{} Requirements \textperiodcentered{} Architecture}\\[1.1em]
+\end{english}
+
+\begin{metakv}
+\begin{english}
+\color{Ink}%
+\metarow{Document type}{Vision, Scope \& Requirements (Phase 1)}
+\metarow{Status}{\pill{DRAFT}\hspace{0.6em}post kickoff meeting}
+\metarow{Version}{0.1.0}
+\metarow{Language}{English}
+\metarowlast{Last updated}{2026-08-01}
+\end{english}
+\end{metakv}
+
+\vfill
+\noindent{\color{AccentSoft}\small Prepared from kickoff meeting notes \textperiodcentered{} Engineering lifecycle Phase~1}
+\color{Ink}
+\end{titlepage}
+
+% ─── TOC ────────────────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ════════════════════════════════════════════════════════════════
+\section{Executive Summary}
+
+We are building a \textbf{hybrid intelligent marketplace}: a first-party storefront combined with cross-marketplace discovery, natural-language product search, personalized recommendations, price/availability alerts, and custom order requests.
+
+\begin{infobox}[Core value proposition]
+\begin{itemize}
+  \item Sell our own catalog products.
+  \item Enrich discovery by crawling / aggregating offers from external marketplaces (e.g.\ Digikala, Divar, Technolife).
+  \item If an item is unavailable in our inventory, surface equivalent external offers.
+  \item Natural-language search (Persian / English) via NLP + vector similarity.
+  \item First-party digital behavior profile (on our site only) to power feed recommendations.
+  \item Guest behavior tracked via cookies until login / sign-up.
+  \item Deferred login until checkout / order submission.
+  \item User-defined criteria with Email / SMS notifications when matches appear.
+\end{itemize}
+\end{infobox}
+
+This document captures \textbf{Phase~1 of the software engineering lifecycle}: vision, requirements, use cases, domain model, high-level architecture, and an implementation roadmap.
+
+% ════════════════════════════════════════════════════════════════
+\section{Vision \& Product Goals}
+
+\subsection{Vision statement}
+\begin{visionbox}
+Become the go-to shopping assistant where users find the right product — whether we sell it, or another trusted marketplace does — through conversational search, personalized feeds, and proactive alerts.
+\end{visionbox}
+
+\subsection{Primary goals}
+\begin{itemize}
+  \item \textbf{Unify discovery}: one search surface over owned + external inventories.
+  \item \textbf{Reduce decision friction}: semantic search instead of rigid filters only.
+  \item \textbf{Personalize continuously}: recommendations from browsing, searches, and purchases.
+  \item \textbf{Convert opportunistically}: guest browsing $\rightarrow$ auth only when needed.
+  \item \textbf{Monetize owned inventory first}, while remaining useful when we cannot fulfill.
+\end{itemize}
+
+\subsection{Success metrics (initial KPIs)}
+\begin{center}
+\begin{tabular}{@{}L{3.6cm}L{6.2cm}L{3.8cm}@{}}
+\toprule
+\textbf{KPI} & \textbf{Description} & \textbf{Target} \\
+\midrule
+Search success rate & Searches leading to product click & $\geq 60\%$ \\
+Own-inventory conversion & Orders from owned SKUs & Track baseline \\
+External click-out rate & Clicks when own stock missing & Track baseline \\
+Alert engagement & Alert $\rightarrow$ notify $\rightarrow$ click & $\geq 25\%$ CTR \\
+Feed CTR & Clicks on recommended items & $\geq 8\%$ \\
+Search latency (P95) & Semantic + catalog search & $< 1.5$\,s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Problem Statement}
+
+Traditional e-commerce sites only show their own stock. Users often:
+\begin{itemize}
+  \item Search across Digikala, Divar, Technolife, etc.\ manually.
+  \item Struggle with keyword filters when intent is fuzzy
+        (\emph{``light student laptop under 40M''}).
+  \item Miss restocks / price drops unless they check repeatedly.
+  \item Receive generic recommendations unrelated to real intent.
+\end{itemize}
+
+Our platform addresses \textbf{fragmented discovery}, \textbf{weak semantic matching}, and \textbf{lack of proactive personalization}.
+
+% ════════════════════════════════════════════════════════════════
+\section{Scope}
+
+\subsection{In scope (Phase 1 to MVP+)}
+\begin{itemize}
+  \item Product catalog for \textbf{owned inventory} (CRUD, stock, price, media).
+  \item Browse, filter, and \textbf{semantic NL search}.
+  \item Cross-marketplace aggregation via crawl / scrape / partner feeds.
+  \item Fallback suggestions from external sources when owned stock is unavailable.
+  \item Guest browsing; deferred authentication at order / custom order / alerts.
+  \item Personalized feed based on digital behavior profile.
+  \item User-defined \textbf{watch criteria} + Email / SMS notifications.
+  \item Custom / personalized order requests.
+  \item Admin tools for catalog, crawl jobs, and basic analytics.
+\end{itemize}
+
+\subsection{Out of scope (for now)}
+\begin{itemize}
+  \item Full multi-vendor marketplace (third parties selling \emph{on} our platform).
+  \item Native mobile apps (responsive web first).
+  \item Real-time chat commerce / live agent.
+  \item Payment orchestration for external marketplaces (deep-link only).
+  \item Advanced fraud / KYC beyond basic auth.
+\end{itemize}
+
+\subsection{Assumptions}
+\begin{itemize}
+  \item External sites may lack official APIs; crawl frequency and legality must be validated.
+  \item Persian-language NLP is a first-class requirement.
+  \item Users may remain anonymous for a significant portion of the funnel.
+  \item Owned inventory remains the preferred fulfillment path when available.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════
+\section{Stakeholders \& Personas}
+
+\subsection{Stakeholders}
+\begin{center}
+\begin{tabular}{@{}L{4.2cm}L{9.5cm}@{}}
+\toprule
+\textbf{Stakeholder} & \textbf{Interest} \\
+\midrule
+Product owner & Vision, prioritization, business model \\
+Engineering team & Architecture, delivery, quality \\
+Operations / catalog & Inventory accuracy, pricing \\
+Marketing & Acquisition, campaigns, alert copy \\
+End customers & Find products fast, fair prices, trust \\
+Legal / compliance & Scraping ToS, privacy, SMS consent \\
+External marketplaces & Indirect — data source / competition \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Personas}
+\begin{itemize}
+  \item \textbf{P1 — Price-sensitive student}: wants a light student laptop under 40M; compares stores; reacts to alerts.
+  \item \textbf{P2 — Convenience shopper}: prefers buying from us if in stock; otherwise accepts a trusted external link.
+  \item \textbf{P3 — Spec hunter}: defines precise criteria (RAM, weight, brand) and waits for matches.
+  \item \textbf{P4 — Admin operator}: manages catalog, monitors crawl health, reviews custom orders.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════
+\section{System Overview}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.45cm,
+  font=\scriptsize
+]
+  % Clients
+  \node[svc, fill=AccentSoft, draw=Accent] (web) {Web App};
+  \node[svc, fill=AccentSoft, draw=Accent, right=of web] (adm) {Admin};
+
+  % Edge
+  \node[svc, below=1.1cm of $(web)!0.5!(adm)$, fill=white, draw=AccentDark] (api) {API / BFF};
+  \node[svc, right=0.5cm of api] (auth) {Auth};
+
+  % Core row 1
+  \node[svc, below=1.1cm of api] (cat) {Catalog};
+  \node[svc, left=of cat] (search) {Search};
+  \node[svc, left=of search] (crawl) {Crawl};
+  \node[svc, right=of cat] (rec) {Recommend};
+  \node[svc, right=of rec] (prof) {Profile};
+
+  % Core row 2
+  \node[svc, below=0.7cm of cat] (alert) {Alerts};
+  \node[svc, left=of alert] (order) {Orders};
+  \node[svc, right=of alert] (notif) {Notify};
+
+  % Data
+  \node[svc, below=1.0cm of order, fill=Ink, text=white, draw=Ink] (pg) {Postgres};
+  \node[svc, right=of pg, fill=Ink, text=white, draw=Ink] (vdb) {Vector DB};
+  \node[svc, right=of vdb, fill=Ink, text=white, draw=Ink] (redis) {Redis};
+  \node[svc, right=of redis, fill=Ink, text=white, draw=Ink] (mq) {Queue};
+
+  \begin{scope}[on background layer]
+    \node[fit=(web)(adm), fill=Surface, draw=Line, rounded corners=6pt,
+          inner sep=8pt, label={[font=\tiny\bfseries\color{Muted}]above:Clients}] {};
+    \node[fit=(crawl)(search)(cat)(rec)(prof)(order)(alert)(notif),
+          fill=AccentSoft!40, draw=Accent!30, rounded corners=6pt,
+          inner sep=10pt, label={[font=\tiny\bfseries\color{AccentDark}]above:Core Services}] {};
+  \end{scope}
+
+  \draw[arrow] (web) -- (api);
+  \draw[arrow] (adm) -- (api);
+  \draw[softarrow] (api) -- (auth);
+  \draw[softarrow] (api) -- (cat);
+  \draw[softarrow] (api) -- (search);
+  \draw[softarrow] (api) -- (rec);
+  \draw[softarrow] (crawl) -- (mq);
+  \draw[softarrow] (search) -- (vdb);
+  \draw[softarrow] (cat) -- (pg);
+  \draw[softarrow] (alert) -- (notif);
+\end{tikzpicture}
+\caption{High-level system context — owned catalog, crawl ingest, semantic search, profile \& alerts.}
+\label{fig:system-overview}
+\end{figure}
+
+\textbf{Product experience in one sentence.}
+User searches or browses $\rightarrow$ results always include \textbf{owned + external} offers, with \textbf{owned in-stock ranked first} $\rightarrow$ personalizes feed \& alerts from a \textbf{first-party digital profile} (cookie-backed while guest).
+
+% ════════════════════════════════════════════════════════════════
+\section{Functional Requirements}
+
+\subsection{Catalog \& storefront}
+\begin{itemize}
+  \item \textbf{FR-CAT-01}: Maintain owned product catalog (title, description, brand, category, attributes, price, stock, images).
+  \item \textbf{FR-CAT-02}: Availability states: \texttt{in\_stock}, \texttt{out\_of\_stock}, \texttt{preorder}, \texttt{discontinued}.
+  \item \textbf{FR-CAT-03}: Product detail pages with specs and related items.
+  \item \textbf{FR-CAT-04}: When owned product is unavailable, show alternative external offers.
+\end{itemize}
+
+\subsection{Cross-marketplace discovery}
+\begin{itemize}
+  \item \textbf{FR-EXT-01}: Ingest offers from configured external sources.
+  \item \textbf{FR-EXT-02}: Store source, URL, price, title, snapshot time, normalized attributes.
+  \item \textbf{FR-EXT-03}: Search, feed, and PDP results shall \textbf{always include both} owned products and external offers (when matches exist), with clear source labeling.
+  \item \textbf{FR-EXT-04}: External offers deep-link to the source site (no fake checkout).
+\end{itemize}
+
+\subsection{Semantic search}
+\begin{itemize}
+  \item \textbf{FR-SRCH-01}: Natural-language queries (e.g.\ \textpersian{من یه لپتاپ دانشجویی سبک زیر ۴۰ میلیون میخوام}).
+  \item \textbf{FR-SRCH-02}: Parse constraints via NLP / LLM (category, budget, weight, brand, \ldots).
+  \item \textbf{FR-SRCH-03}: Retrieve candidates from a \textbf{vector database} using embeddings.
+  \item \textbf{FR-SRCH-04}: Apply hard filters (price $\leq X$) — hybrid search.
+  \item \textbf{FR-SRCH-05}: Ranking rule --- always surface owned + external matches together; \textbf{owned in-stock items rank above} owned OOS and external offers. If owned stock is unavailable, external (and owned OOS) alternatives remain visible.
+\end{itemize}
+
+\subsection{Personalization \& feed}
+\begin{itemize}
+  \item \textbf{FR-REC-01}: Record \textbf{first-party} digital behavior events on our platform only (views, searches, clicks, dwell, cart, purchases, alerts). Do \textbf{not} ingest off-site behavior from Google, Meta, or other third-party ad/analytics graphs.
+  \item \textbf{FR-REC-02}: For guests (not logged in), identify and persist behavior via a \textbf{cookie-backed session} (and optional local draft state); maintain a \textbf{digital profile} per cookie session and per registered user.
+  \item \textbf{FR-REC-03}: On login / sign-up, merge cookie-session profile, cart, and draft alerts into the authenticated user profile.
+  \item \textbf{FR-REC-04}: Personalized home / feed recommendations (owned in-stock boosted when available; externals still included).
+  \item \textbf{FR-REC-05}: Cold-start fallbacks (popular / trending / editorial).
+\end{itemize}
+
+\subsection{Criteria \& notifications}
+\begin{itemize}
+  \item \textbf{FR-ALT-01}: Define watch criteria (category, max price, keywords, brands, \ldots).
+  \item \textbf{FR-ALT-02}: Notify via Email and/or SMS on match / price drop.
+  \item \textbf{FR-ALT-03}: Manage (pause / edit / delete) alerts after authentication.
+  \item \textbf{FR-ALT-04}: Respect consent and frequency caps.
+\end{itemize}
+
+\subsection{Orders, auth \& admin}
+\begin{itemize}
+  \item \textbf{FR-ORD-01}: Guest browse; auth required at order placement.
+  \item \textbf{FR-ORD-02}: Standard checkout for owned in-stock products.
+  \item \textbf{FR-ORD-03}: Personalized / custom order requests when no exact match exists.
+  \item \textbf{FR-ORD-04}: Ops review custom requests and respond with proposals.
+  \item \textbf{FR-AUTH-01}: Sign-up / login deferred until checkout, custom order, or alert persistence.
+  \item \textbf{FR-AUTH-02}: Before auth, guest identity and behavior are managed with a \textbf{first-party cookie} (session id) tied to the digital profile.
+  \item \textbf{FR-AUTH-03}: On login / sign-up, merge cookie-session profile, cart, and alert drafts into the user account; rotate/bind the cookie to the authenticated user.
+  \item \textbf{FR-ADM-01--04}: Catalog CRUD, crawl config, custom-order review, basic dashboards.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════
+\section{Non-Functional Requirements}
+
+\begin{center}
+\begin{tabular}{@{}L{1.6cm}L{2.6cm}L{9.5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Requirement} \\
+\midrule
+NFR-01 & Performance & Search P95 $< 1.5$\,s for typical queries \\
+NFR-02 & Scalability & Horizontal scale of API, crawl \& embedding workers \\
+NFR-03 & Availability & Storefront target $99.5\%$ monthly (MVP) \\
+NFR-04 & Consistency & Crawl snapshot freshness within configured SLA \\
+NFR-05 & Security & Encrypt secrets; secure tokens; protect PII \\
+NFR-06 & Privacy & Consent for tracking \& SMS; deletable profiles \\
+NFR-07 & Observability & Logs, metrics, tracing for search / crawl / notify \\
+NFR-08 & i18n & Persian-first UI; RTL; optional English \\
+NFR-09 & Compliance & Respect robots.txt / ToS / rate limits \\
+NFR-10 & Maintainability & Clear module boundaries; documented APIs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Use Cases}
+
+\subsection{Use case diagram}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.7cm]
+  \node[actor] (guest) {G};
+  \node[font=\tiny, below=0pt of guest] {Guest};
+  \node[actor, below=2.8cm of guest] (user) {U};
+  \node[font=\tiny, below=0pt of user] {User};
+  \node[actor, below=2.8cm of user] (admin) {A};
+  \node[font=\tiny, below=0pt of admin] {Admin};
+
+  \node[usecase, right=2.0cm of guest] (uc02) {UC02 Semantic search};
+  \node[usecase, above=0.35cm of uc02] (uc01) {UC01 Browse catalog};
+  \node[usecase, below=0.35cm of uc02] (uc03) {UC03 PDP + fallbacks};
+  \node[usecase, below=0.35cm of uc03] (uc06) {UC06 Checkout $\rightarrow$ login};
+
+  \node[usecase, right=2.0cm of user] (uc10) {UC10 Personalized feed};
+  \node[usecase, above=0.35cm of uc10] (uc08) {UC08 Complete order};
+  \node[usecase, below=0.35cm of uc10] (uc09) {UC09 Manage alerts};
+
+  \node[usecase, right=2.0cm of admin] (uc12) {UC12 Manage catalog};
+  \node[usecase, below=0.35cm of uc12] (uc13) {UC13 Crawl jobs};
+  \node[usecase, below=0.35cm of uc13] (uc14) {UC14 Custom orders};
+
+  \node[svc, right=5.8cm of uc02, fill=WarnSoft, draw=Warn] (ext) {External\\Marketplaces};
+  \node[svc, below=1.2cm of ext, fill=InfoSoft, draw=Info] (sms) {Email / SMS};
+
+  \draw[softarrow] (guest) -- (uc01);
+  \draw[softarrow] (guest) -- (uc02);
+  \draw[softarrow] (guest) -- (uc03);
+  \draw[softarrow] (guest) -- (uc06);
+  \draw[softarrow] (user) -- (uc08);
+  \draw[softarrow] (user) -- (uc09);
+  \draw[softarrow] (user) -- (uc10);
+  \draw[softarrow] (admin) -- (uc12);
+  \draw[softarrow] (admin) -- (uc13);
+  \draw[softarrow] (admin) -- (uc14);
+  \draw[arrow] (uc03) -- (ext);
+  \draw[arrow] (uc09) -- (sms);
+\end{tikzpicture}
+\caption{Primary actors and use cases for the MVP+ scope.}
+\label{fig:use-cases}
+\end{figure}
+
+\subsection{Priority matrix}
+\begin{center}
+\begin{tabular}{@{}L{1.4cm}L{5.5cm}L{1.4cm}L{4.5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Use case} & \textbf{Pri.} & \textbf{Actor} \\
+\midrule
+UC02 & Semantic product search & P0 & Guest / User \\
+UC03 & PDP with external fallback & P0 & Guest / User \\
+UC01 & Browse owned catalog & P0 & Guest / User \\
+UC06/08 & Deferred auth + checkout & P0 & Guest $\rightarrow$ User \\
+UC13 & Crawl ingestion & P0 & System / Admin \\
+UC04/10 & Behavior tracking + feed & P1 & Guest / User \\
+UC05/09 & Criteria alerts & P1 & Guest $\rightarrow$ User \\
+UC07 & Custom order request & P1 & Guest $\rightarrow$ User \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Domain Model \& Class Diagram}
+
+\begin{figure}[H]
+\centering
+\begin{english}
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Latex,
+  classcard/.style={
+    draw=Accent!40,
+    line width=0.7pt,
+    rounded corners=6pt,
+    align=center,
+    inner xsep=1pt,
+    inner ysep=1pt,
+    rectangle split,
+    rectangle split parts=2,
+    rectangle split part fill={Accent, white},
+    every one node part/.style={text=white, align=center},
+    every two node part/.style={text=Ink, align=left},
+    minimum width=3.7cm,
+    drop shadow={
+      shadow xshift=0.6pt,
+      shadow yshift=-0.8pt,
+      fill=black,
+      opacity=0.12
+    }
+  },
+  elabel/.style={
+    font=\sffamily\tiny\bfseries\color{AccentDark},
+    fill=white,
+    fill opacity=0.95,
+    text opacity=1,
+    inner xsep=4pt,
+    inner ysep=1.8pt,
+    rounded corners=2.5pt,
+    draw=AccentSoft,
+    line width=0.3pt
+  },
+  assoc/.style={->, AccentDark, line width=1pt, rounded corners=4pt},
+  assocbi/.style={<->, AccentDark, line width=1pt, rounded corners=4pt}
+]
+
+  % Lanes
+  \fill[AccentSoft!60, rounded corners=12pt] (-2.3,2.05) rectangle (12.6,-2.55);
+  \fill[InfoSoft!75, rounded corners=12pt] (-2.3,-2.75) rectangle (12.6,-6.45);
+  \fill[black!3, draw=Line, rounded corners=12pt] (-2.3,-6.65) rectangle (12.6,-13.85);
+
+  \node[font=\sffamily\tiny\bfseries\color{AccentDark}, anchor=north west]
+    at (-2.05,1.95) {IDENTITY \& PROFILE};
+  \node[font=\sffamily\tiny\bfseries\color{Info}, anchor=north west]
+    at (-2.05,-2.85) {COMMERCE \& ALERTS};
+  \node[font=\sffamily\tiny\bfseries\color{Muted}, anchor=north west]
+    at (-2.05,-6.75) {CATALOG \& SEARCH};
+
+  % Row 1
+  \node[classcard] (user) at (0.1,-0.15) {
+    \textbf{\small User}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + id : UUID\\
+    + phone : String\\
+    + email : String\\
+    + createdAt : DateTime
+    \end{minipage}
+  };
+  \node[classcard] (prof) at (5.2,-0.15) {
+    \textbf{\small DigitalProfile}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + preferences : JSON\\
+    + affinityScores : JSON\\
+    + sessionId : UUID?\\
+    + merge()
+    \end{minipage}
+  };
+  \node[classcard] (evt) at (10.3,-0.15) {
+    \textbf{\small BehaviorEvent}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + type : String\\
+    + payload : JSON\\
+    + occurredAt : DateTime
+    \end{minipage}
+  };
+
+  % Row 2
+  \node[classcard] (crit) at (0.1,-4.55) {
+    \textbf{\small WatchCriteria}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + rules : JSON\\
+    + active : Boolean\\
+    + channels : List
+    \end{minipage}
+  };
+  \node[classcard] (order) at (5.2,-4.55) {
+    \textbf{\small Order}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + status : OrderStatus\\
+    + total : Money\\
+    + items : List
+    \end{minipage}
+  };
+  \node[classcard] (custom) at (10.3,-4.55) {
+    \textbf{\small CustomOrderRequest}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + description : String\\
+    + constraints : JSON\\
+    + status : RequestStatus
+    \end{minipage}
+  };
+
+  % Row 3
+  \node[classcard] (prod) at (5.2,-9.15) {
+    \textbf{\small Product}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + sku : String\\
+    + title : String\\
+    + price : Money\\
+    + status : StockStatus\\
+    + attributes : JSON
+    \end{minipage}
+  };
+  \node[classcard] (ext) at (10.3,-9.15) {
+    \textbf{\small ExternalOffer}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + source : String\\
+    + url : String\\
+    + price : Money\\
+    + snapshotAt : DateTime
+    \end{minipage}
+  };
+  \node[classcard] (emb) at (10.3,-12.95) {
+    \textbf{\small ProductEmbedding}
+    \nodepart{second}
+    \begin{minipage}[t]{3.35cm}\raggedright\ttfamily\footnotesize
+    + vector : Vector\\
+    + modelVersion : String\\
+    + refType : owned\textbar{}external
+    \end{minipage}
+  };
+
+  % Clean associations
+  \draw[assoc] (user.east) -- (prof.west)
+    node[elabel, midway, above=1pt] {1 --- 0..1};
+  \draw[assoc] (prof.east) -- (evt.west)
+    node[elabel, midway, above=1pt] {1 --- *};
+
+  \draw[assoc] (user.south) -- (crit.north)
+    node[elabel, midway, left=2pt] {owns *};
+
+  % places: gutter between User and Order columns
+  \draw[assoc] (user.south east) -- ++(0.6,0) |- (order.north)
+    node[elabel, near end, above right=1pt and 1pt] {places};
+
+  % requests: over the top, then down to CustomOrderRequest
+  \draw[assoc] (user.north) -- ++(0,0.65) -| (custom.north)
+    node[elabel, pos=0.18, above] {requests};
+
+  \draw[assoc] (order.south) -- (prod.north)
+    node[elabel, midway, left=2pt] {contains};
+
+  \draw[assocbi] (prod.east) -- (ext.west)
+    node[elabel, midway, above=1pt] {similar};
+
+  \draw[assoc] (ext.south) -- (emb.north)
+    node[elabel, midway, right=2pt] {embeds};
+
+  \draw[assoc] (prod.south) -- ++(0,-0.7) -| (emb.west)
+    node[elabel, near start, below=2pt] {embeds};
+\end{tikzpicture}%
+}
+\end{english}
+\caption{Core domain model --- identity, personalization, commerce, catalog, and embeddings.}
+\label{fig:class}
+\end{figure}
+
+\paragraph{Key domain rules.}
+\begin{itemize}
+  \item Owned \texttt{Product} is the only entity we sell and fulfill.
+  \item \texttt{ExternalOffer} is discovery / fallback only (deep-link to source), but is \textbf{always eligible} to appear alongside owned results.
+  \item Ranking boosts \textbf{owned in-stock} above owned OOS and externals; it does not hide externals when owned matches exist.
+  \item \texttt{DigitalProfile} is \textbf{first-party only} (behavior on our site). Guests are keyed by a \textbf{cookie session id}; \texttt{merge()} binds that profile to \texttt{User} on login.
+  \item \texttt{WatchCriteria} belongs to an authenticated user and drives Email/SMS alerts.
+  \item \texttt{ProductEmbedding} is versioned (\texttt{modelVersion}) so re-indexing stays safe.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════
+\section{Sequence Diagrams}
+
+\subsection{Semantic search}
+\begin{figure}[H]
+\centering
+\begin{english}
+\def\seqh{8.2}
+\begin{tikzpicture}[x=1.72cm, y=-0.52cm]
+  \foreach \name/\x in {User/0, Web/1, API/2, NLP/3, Search/4, VDB/5, Profile/6} {
+    \node[seqbox, minimum width=1.45cm] (\name) at (\x,0) {\scriptsize\bfseries \name};
+    \draw[Muted!70, thin] (\name.south) -- ++(0,-\seqh);
+  }
+  \draw[arrow] (0,-1) -- node[above, font=\tiny, sloped] {NL query} (1,-1);
+  \draw[arrow] (1,-2) -- node[above, font=\tiny, sloped] {POST /search} (2,-2);
+  \draw[arrow] (2,-3) -- node[above, font=\tiny, sloped] {parse constraints} (3,-3);
+  \draw[softarrow] (3,-3.7) -- node[above, font=\tiny, sloped] {filters JSON} (2,-3.7);
+  \draw[arrow] (2,-4.5) -- node[above, font=\tiny, sloped] {hybrid search} (4,-4.5);
+  \draw[arrow] (4,-5.3) -- node[above, font=\tiny, sloped] {ANN top-k} (5,-5.3);
+  \draw[softarrow] (5,-6.0) -- node[above, font=\tiny, sloped] {candidates} (4,-6.0);
+  \draw[softarrow] (4,-6.6) -- node[above, font=\tiny, sloped] {ranked results} (2,-6.6);
+  \draw[arrow] (2,-7.3) -- node[above, font=\tiny, sloped] {SearchEvent} (6,-7.3);
+  \draw[softarrow] (2,-8.0) -- (1,-8.0) -- (0,-8.0);
+  \node[font=\tiny\color{Muted}, anchor=west] at (0.05,-8.0) {render list};
+\end{tikzpicture}
+\end{english}
+\caption{Semantic search --- intent parse, vector retrieval, ranking, profile logging.}
+\label{fig:seq-search}
+\end{figure}
+
+\subsection{OOS fallback}
+\begin{figure}[H]
+\centering
+\begin{english}
+\def\seqh{7.2}
+\begin{tikzpicture}[x=2.0cm, y=-0.55cm]
+  \foreach \name/\x in {User/0, Web/1, API/2, Catalog/3, Matcher/4, ExtOffers/5} {
+    \node[seqbox, minimum width=1.55cm] (\name) at (\x,0) {\scriptsize\bfseries \name};
+    \draw[Muted!70, thin] (\name.south) -- ++(0,-\seqh);
+  }
+  \draw[arrow] (0,-1) -- node[above, font=\tiny, sloped] {open PDP} (1,-1);
+  \draw[arrow] (1,-2) -- node[above, font=\tiny, sloped] {GET product} (2,-2);
+  \draw[arrow] (2,-3) -- node[above, font=\tiny, sloped] {load} (3,-3);
+  \draw[softarrow] (3,-3.7) -- node[above, font=\tiny, sloped] {out of stock} (2,-3.7);
+  \node[draw=Warn, fill=WarnSoft, rounded corners=2pt, font=\tiny\bfseries, text=Warn] at (2.5,-4.3) {FALLBACK};
+  \draw[arrow] (2,-5.0) -- node[above, font=\tiny, sloped] {find similar} (4,-5.0);
+  \draw[arrow] (4,-5.7) -- node[above, font=\tiny, sloped] {query offers} (5,-5.7);
+  \draw[softarrow] (5,-6.3) -- (4,-6.3) -- (2,-6.3);
+  \draw[softarrow] (2,-7.0) -- (1,-7.0) -- (0,-7.0);
+  \node[font=\tiny\color{Muted}, anchor=west] at (0.05,-7.0) {show OOS + alternatives};
+\end{tikzpicture}
+\end{english}
+\caption{Out-of-stock fallback --- similar owned items first, then external offers.}
+\label{fig:seq-oos}
+\end{figure}
+
+\subsection{Deferred authentication at checkout}
+\begin{figure}[H]
+\centering
+\begin{english}
+\def\seqh{7.0}
+\begin{tikzpicture}[x=2.0cm, y=-0.55cm]
+  \foreach \name/\x in {Guest/0, Web/1, API/2, Auth/3, Order/4, Profile/5} {
+    \node[seqbox, minimum width=1.55cm] (\name) at (\x,0) {\scriptsize\bfseries \name};
+    \draw[Muted!70, thin] (\name.south) -- ++(0,-\seqh);
+  }
+  \draw[arrow] (0,-1) -- node[above, font=\tiny, sloped] {checkout} (1,-1);
+  \draw[arrow] (1,-2) -- node[above, font=\tiny, sloped] {order intent} (2,-2);
+  \draw[softarrow] (2,-2.7) -- node[above, font=\tiny, sloped] {auth required} (1,-2.7);
+  \draw[arrow] (1,-3.5) -- node[above, font=\tiny, sloped] {login / OTP} (3,-3.5);
+  \draw[softarrow] (3,-4.2) -- node[above, font=\tiny, sloped] {token} (1,-4.2);
+  \draw[arrow] (1,-5.0) -- node[above, font=\tiny, sloped] {confirm + token} (2,-5.0);
+  \draw[arrow] (2,-5.7) -- node[above, font=\tiny, sloped] {merge profile} (5,-5.7);
+  \draw[arrow] (2,-6.3) -- node[above, font=\tiny, sloped] {place order} (4,-6.3);
+  \draw[softarrow] (4,-6.9) -- (2,-6.9) -- (1,-6.9) -- (0,-6.9);
+  \node[font=\tiny\color{Muted}, anchor=west] at (0.05,-6.9) {success};
+\end{tikzpicture}
+\end{english}
+\caption{Deferred auth --- guest browse; login only at order; then merge digital profile.}
+\label{fig:seq-auth}
+\end{figure}
+
+\subsection{Criteria alert lifecycle}
+\begin{figure}[H]
+\centering
+\begin{english}
+\def\seqh{6.6}
+\begin{tikzpicture}[x=2.15cm, y=-0.55cm]
+  \foreach \name/\x in {User/0, Web/1, AlertSvc/2, Crawl/3, Engine/4, Notify/5} {
+    \node[seqbox, minimum width=1.6cm] (\name) at (\x,0) {\scriptsize\bfseries \name};
+    \draw[Muted!70, thin] (\name.south) -- ++(0,-\seqh);
+  }
+  \draw[arrow] (0,-1) -- node[above, font=\tiny, sloped] {define criteria} (1,-1);
+  \draw[arrow] (1,-2) -- node[above, font=\tiny, sloped] {save WatchCriteria} (2,-2);
+  \draw[arrow] (3,-3.2) -- node[above, font=\tiny, sloped] {OfferUpserted} (4,-3.2);
+  \draw[arrow] (4,-4.0) -- ++(0.55,0) -- ++(0,-0.55) -- ++(-0.55,0)
+    node[right, font=\tiny, pos=0.25] {evaluate};
+  \node[draw=Accent, fill=AccentSoft, rounded corners=2pt, font=\tiny\bfseries, text=AccentDark] at (4.0,-5.0) {MATCH};
+  \draw[arrow] (4,-5.6) -- node[above, font=\tiny, sloped] {enqueue} (5,-5.6);
+  \draw[arrow] (5,-6.3) -- node[above, font=\tiny, sloped] {Email / SMS} (0,-6.3);
+\end{tikzpicture}
+\end{english}
+\caption{Alert lifecycle --- criteria evaluated when catalog/crawl offers change.}
+\label{fig:seq-alert}
+\end{figure}
+
+\subsection{Crawl to index pipeline}
+\begin{figure}[H]
+\centering
+\begin{english}
+\def\seqh{7.0}
+\begin{tikzpicture}[x=1.65cm, y=-0.52cm]
+  \foreach \name/\x in {Scheduler/0, Worker/1, ExtSite/2, Normalizer/3, OfferDB/4, Queue/5, Embed/6, VDB/7} {
+    \node[seqbox, minimum width=1.35cm] (\name) at (\x,0) {\scriptsize\bfseries \name};
+    \draw[Muted!70, thin] (\name.south) -- ++(0,-\seqh);
+  }
+  \draw[arrow] (0,-1) -- node[above, font=\tiny, sloped] {start job} (1,-1);
+  \draw[arrow] (1,-2) -- node[above, font=\tiny, sloped] {fetch} (2,-2);
+  \draw[softarrow] (2,-2.7) -- node[above, font=\tiny, sloped] {raw data} (1,-2.7);
+  \draw[arrow] (1,-3.5) -- node[above, font=\tiny, sloped] {parse} (3,-3.5);
+  \draw[arrow] (3,-4.3) -- node[above, font=\tiny, sloped] {upsert offer} (4,-4.3);
+  \draw[arrow] (3,-5.1) -- node[above, font=\tiny, sloped] {event} (5,-5.1);
+  \draw[arrow] (5,-5.9) -- node[above, font=\tiny, sloped] {consume} (6,-5.9);
+  \draw[arrow] (6,-6.7) -- ++(0.5,0) -- ++(0,-0.45) -- ++(-0.5,0)
+    node[right, font=\tiny, pos=0.2] {embed};
+  \draw[arrow] (6,-7.0) -- node[above, font=\tiny, sloped] {upsert vector} (7,-7.0);
+\end{tikzpicture}
+\end{english}
+\caption{Crawl pipeline --- fetch, normalize, persist, then embed into the vector index.}
+\label{fig:seq-crawl}
+\end{figure}
+
+% ════════════════════════════════════════════════════════════════
+\section{Architecture}
+
+\subsection{Style}
+\textbf{Modular monolith first} (recommended for MVP), with clear module boundaries that can split into services later:
+Catalog \textperiodcentered{} Search/Embeddings \textperiodcentered{} Crawl/Ingest \textperiodcentered{} Profile/Recommendations \textperiodcentered{} Alerts/Notifications \textperiodcentered{} Orders \textperiodcentered{} Auth.
+
+Event-driven integration via a message queue for crawl $\rightarrow$ embed $\rightarrow$ alert evaluation.
+
+\subsection{Component responsibilities}
+\begin{center}
+\begin{tabular}{@{}L{3.4cm}L{10.4cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Responsibility} \\
+\midrule
+Web App & Storefront, search UI, feed, checkout, RTL \\
+Admin Panel & Catalog \& crawl operations \\
+Catalog module & Owned SKUs, stock, pricing \\
+Crawl engine & Scheduled extraction, normalization, dedupe \\
+Search module & Intent parse, hybrid retrieval, ranking \\
+Vector DB & Semantic similarity index \\
+Profile module & Event ingestion, preference vectors \\
+Recommendation & Feed generation, similar items \\
+Alert module & Criteria DSL + matching \\
+Notification & Email / SMS providers \\
+Order module & Checkout + custom requests \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Data Architecture}
+
+\subsection{Logical stores}
+\begin{center}
+\begin{tabular}{@{}L{3.2cm}L{10.6cm}@{}}
+\toprule
+\textbf{Store} & \textbf{Data} \\
+\midrule
+Relational DB & Users, orders, products, offers metadata, criteria, events \\
+Vector DB & Embeddings for products \& external offers \\
+Cache & Hot search results, session cart, rate limits \\
+Object storage & Product images, optional crawl raw snapshots \\
+Queue & Async jobs (crawl, embed, notify) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Product document for embedding (conceptual)}
+\begin{tcolorbox}[
+  enhanced, colback=Ink, colframe=Ink, colupper=AccentSoft,
+  arc=3pt, left=10pt, right=10pt, top=8pt, bottom=8pt,
+  fontupper=\ttfamily\small
+]
+title: ASUS Vivobook 15\\
+brand: ASUS \textperiodcentered{} category: laptop \textperiodcentered{} audience: student\\
+attributes: weight\_kg=1.7, ram\_gb=16, storage=512ssd\\
+price\_irr: 380000000\\
+source: owned | digikala | divar | technolife\\
+availability: in\_stock
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════
+\section{Crawl Engine}
+
+\subsection{Pipeline stages}
+\begin{enumerate}
+  \item \textbf{Schedule} — per-source cron / queue.
+  \item \textbf{Fetch} — HTTP with rate limits, robots awareness.
+  \item \textbf{Parse} — source-specific adapters (\texttt{DigikalaAdapter}, \texttt{DivarAdapter}, \ldots).
+  \item \textbf{Normalize} — map to canonical attributes / categories.
+  \item \textbf{Dedupe} — URL hash, GTIN/SKU, fuzzy title+brand.
+  \item \textbf{Persist} — upsert offer + change detection (price delta).
+  \item \textbf{Emit events} — embedding refresh \& alert engine.
+  \item \textbf{Monitor} — success rate, freshness lag, ban/block signals.
+\end{enumerate}
+
+\begin{warnbox}[Legal / ethical constraints]
+Prefer official APIs / affiliate feeds when available.
+If scraping: respect robots.txt, ToS, rate limits; store attribution; avoid personal data.
+Show prices as ``last seen'' with timestamp.
+\end{warnbox}
+
+% ════════════════════════════════════════════════════════════════
+\section{Semantic Search (NLP / LLM + Vector DB)}
+
+\subsection{Query understanding}
+Example query: \textpersian{من یه لپتاپ دانشجویی سبک زیر ۴۰ میلیون میخوام}
+
+\begin{center}
+\begin{tabular}{@{}L{3.2cm}L{10.6cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Value} \\
+\midrule
+category & laptop \\
+audience & student \\
+attribute & weight = light (e.g.\ $\leq 1.8$\,kg heuristic) \\
+max\_price & $40{,}000{,}000$ IRR \\
+language & fa \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Hybrid retrieval strategy}
+\begin{enumerate}
+  \item LLM / rules NLP $\rightarrow$ structured filters + rewritten search text.
+  \item Embed rewritten text $\rightarrow$ ANN search in vector DB (\texttt{top\_k}).
+  \item Apply SQL/metadata filters (price, brand, category, stock).
+  \item Re-rank: always keep owned + external candidates; boost owned+in-stock above owned OOS and externals; apply profile affinity.
+  \item Return results + optional ``applied filters'' chips for transparency.
+\end{enumerate}
+
+\begin{infobox}[Ranking clarification]
+We do \textbf{not} show only our catalog. External offers are always part of discovery when they match. Owned in-stock products simply get higher rank / earlier placement in lists and recommendations.
+\end{infobox}
+
+\begin{infobox}[Why vector DB]
+Captures semantic similarity beyond exact keywords; supports multi-field documents; enables ``similar product'' and OOS fallback via nearest neighbors.
+\end{infobox}
+
+% ════════════════════════════════════════════════════════════════
+\section{Recommendation \& Digital Profile}
+
+\subsection{Scope of ``digital behavior''}
+\begin{warnbox}[First-party only]
+Digital behavior means interactions \textbf{inside our website} (and later our own apps): search, product views, clicks, dwell, cart, checkout, alerts, feed engagement.
+It does \textbf{not} include the user's activity on Google, Meta, Digikala, or other third-party platforms beyond the public offer data we crawl for catalog enrichment.
+\end{warnbox}
+
+\subsection{Guest tracking via cookies}
+\begin{itemize}
+  \item Before login / sign-up, assign a durable \textbf{first-party session cookie} (e.g.\ \texttt{pc\_sid}).
+  \item Attach all guest behavior events and draft cart/alerts to the cookie-backed \texttt{DigitalProfile}.
+  \item Respect consent / cookie policy where required; document retention for anonymous profiles.
+  \item On authentication: merge cookie profile $\rightarrow$ user profile, then bind or rotate the cookie.
+\end{itemize}
+
+\subsection{Digital profile contents}
+\begin{itemize}
+  \item Explicit preferences (brands, categories, budget range).
+  \item Implicit affinities from weighted \textbf{on-site} events.
+  \item Recent search intents on our platform.
+  \item Optional demographic / context signals if the user provides them.
+\end{itemize}
+
+\subsection{Algorithm phases}
+\begin{center}
+\begin{tabular}{@{}L{2.2cm}L{11.6cm}@{}}
+\toprule
+\textbf{Phase} & \textbf{Approach} \\
+\midrule
+MVP & Popularity + recent category affinity + similar embeddings; owned in-stock boost \\
+v1 & Weighted on-site event scoring + light collaborative filtering \\
+v2 & Learning-to-rank / bandits with online feedback \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Alerts \& Criteria Engine}
+
+\begin{itemize}
+  \item Criteria examples: category + max price + weight; brand set + min RAM; SKU price-drop $\geq 10\%$.
+  \item Triggers: new crawl upsert, owned stock back in, price change.
+  \item Channels: Email, SMS (push later).
+  \item Anti-spam: per-criteria cooldown, digest mode, daily hard caps.
+\end{itemize}
+
+% ════════════════════════════════════════════════════════════════
+\section{Authentication Strategy}
+
+\begin{center}
+\begin{tabular}{@{}L{5.5cm}L{8.3cm}@{}}
+\toprule
+\textbf{Action} & \textbf{Auth required?} \\
+\midrule
+Browse / search / view PDP & No (cookie session) \\
+Personalized feed (basic) & No (cookie-backed profile) \\
+Create alert (persist) & Soft gate --- auth to activate SMS/Email \\
+Checkout / place order & Yes \\
+Custom order request & Yes \\
+Manage account / order history & Yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Principle:} progressive engagement.
+Guests are tracked with a \textbf{first-party cookie}; on authentication we merge cart, on-site profile events, and draft alerts into the user account.
+
+% ════════════════════════════════════════════════════════════════
+\section{Suggested Technology Stack}
+
+\begin{center}
+\begin{tabular}{@{}L{2.8cm}L{6.2cm}L{4.8cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Option A (pragmatic MVP)} & \textbf{Option B} \\
+\midrule
+Frontend & Next.js (RTL, SSR) & Nuxt / Remix \\
+Backend & Node.js (Express) modular monolith & NestJS (optional later) \\
+DB & PostgreSQL & PostgreSQL \\
+Vector & pgvector (start simple) & Qdrant / Milvus \\
+Cache / queue & Redis + BullMQ / RabbitMQ & Redis + Kafka \\
+NLP / LLM & Managed API + open embeddings & Self-hosted later \\
+SMS / Email & Kavenegar / Ghasedak + SMTP & — \\
+Infra & Docker Compose $\rightarrow$ K8s later & — \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{infobox}[Decision note]
+\textbf{Backend choice:} Node.js with \textbf{Express} (modular monolith) for MVP.
+Other layers remain recommendations pending ADRs; capture final choices as Architecture Decision Records.
+\end{infobox}
+
+% ════════════════════════════════════════════════════════════════
+\section{Delivery Roadmap}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item[\textbf{P0}] \textbf{Foundations} (1–2 weeks): product stance, legal crawl position, repo/CI, ADRs.
+  \item[\textbf{P1}] \textbf{Core storefront MVP}: catalog, PDP, cart, checkout, deferred auth, admin CRUD.\\
+        \emph{Exit:} buy an in-stock owned product end-to-end.
+  \item[\textbf{P2}] \textbf{Semantic search}: embeddings, Persian NL parsing, hybrid UI.\\
+        \emph{Exit:} golden NL queries return relevant ranked results.
+  \item[\textbf{P3}] \textbf{Crawl \& external fallback}: 1–2 adapters, freshness monitoring, OOS fallback.\\
+        \emph{Exit:} OOS product shows external alternatives with timestamps.
+  \item[\textbf{P4}] \textbf{Profile, feed, alerts}: events, merge, feed v1, Email then SMS.\\
+        \emph{Exit:} alert fires on matching newly ingested offer.
+  \item[\textbf{P5}] \textbf{Custom orders \& hardening}: ops workflow, observability, security pass.\\
+        \emph{Exit:} ops can resolve a custom request with a proposal.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\begin{ganttchart}[
+  hgrid, vgrid,
+  x unit=0.42cm,
+  y unit title=0.55cm,
+  y unit chart=0.55cm,
+  title/.style={fill=Ink, draw=Ink, text=white, font=\scriptsize\bfseries},
+  title label font=\scriptsize\bfseries\color{white},
+  bar/.style={fill=Accent, draw=AccentDark},
+  bar height=0.45,
+  group/.style={fill=Slate, draw=Ink},
+  group left shift=0, group right shift=0,
+  group height=0.25,
+  group peaks height=0.15,
+  milestone/.style={fill=Warn, draw=Warn},
+  today label font=\scriptsize,
+]{1}{22}
+  \gantttitle{Indicative timeline (weeks)}{22} \\
+  \gantttitlelist{1,...,22}{1} \\
+  \ganttgroup{Foundations}{1}{2} \\
+  \ganttbar{Phase 0 setup}{1}{2} \\
+  \ganttgroup{MVP}{3}{6} \\
+  \ganttbar{Phase 1 storefront}{3}{6} \\
+  \ganttgroup{Intelligence}{7}{22} \\
+  \ganttbar{Phase 2 semantic search}{7}{9} \\
+  \ganttbar{Phase 3 crawl fallback}{10}{13} \\
+  \ganttbar{Phase 4 profile \& alerts}{14}{17} \\
+  \ganttbar{Phase 5 custom orders}{18}{20}
+\end{ganttchart}
+\caption{Suggested delivery timeline (indicative, capacity-dependent).}
+\label{fig:gantt}
+\end{figure}
+
+% ════════════════════════════════════════════════════════════════
+\section{Risks, Constraints \& Open Questions}
+
+\subsection{Risks}
+\begin{center}
+\begin{tabular}{@{}L{4.0cm}L{1.8cm}L{7.8cm}@{}}
+\toprule
+\textbf{Risk} & \textbf{Impact} & \textbf{Mitigation} \\
+\midrule
+Scraping blocked / illegal & High & Prefer APIs/affiliates; legal review; polite crawl \\
+Poor Persian embeddings & High & Golden query set; model bake-off early \\
+Stale external prices & Medium & ``Last seen'' timestamp; refresh hot SKUs \\
+Notification spam / cost & Medium & Caps, digests, consent \\
+Scope creep (too many sources) & High & Start with 1–2 adapters \\
+Cold-start recommendations & Medium & Editorial + popularity fallbacks \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Open questions for next meeting}
+\begin{enumerate}
+  \item Official product / brand name?
+  \item Which external sources are P0 (exact list)?
+  \item Affiliate / API partnerships, or crawl-only?
+  \item Payment provider for owned inventory?
+  \item SMS provider and OTP vs password?
+  \item MVP categories (electronics only, or broader)?
+  \item Who handles custom-order fulfillment ops?
+  \item Budget for LLM API vs self-hosted models?
+  \item Data retention policy for behavior events?
+  \item Multi-language UI at launch or Persian-only?
+\end{enumerate}
+
+% ════════════════════════════════════════════════════════════════
+\section{Glossary}
+
+\begin{center}
+\begin{tabular}{@{}L{3.6cm}L{10.2cm}@{}}
+\toprule
+\textbf{Term} & \textbf{Meaning} \\
+\midrule
+Owned inventory & Products we sell and fulfill \\
+External offer & Listing ingested from another site \\
+Digital profile & First-party model of on-site preferences/behavior (not Google/Meta graphs) \\
+Cookie session & Guest identity via first-party cookie until login merge \\
+Hybrid search & Vector similarity + metadata filters + business ranking \\
+Watch criteria & User-defined rules that trigger notifications \\
+Deferred auth & Allow usage before login; gate sensitive actions \\
+Owned-first ranking & Always show owned + external; boost owned in-stock to the top \\
+ANN & Approximate Nearest Neighbor search in vector space \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ════════════════════════════════════════════════════════════════
+\section{Next Steps (Phase 2 Entry Criteria)}
+
+\begin{itemize}
+  \item[$\square$] Stakeholder sign-off on this Phase~1 document
+  \item[$\square$] Answer open questions (Section~18.2 / risks section)
+  \item[$\square$] Produce ADR for crawl legality \& stack choices
+  \item[$\square$] Define MVP category scope + golden search queries (Persian)
+  \item[$\square$] Wireframe key flows: Search, PDP fallback, Checkout auth, Alerts, Feed
+  \item[$\square$] Create backlog epics aligned with roadmap phases
+  \item[$\square$] Estimate Phase~1--2 engineering capacity
+\end{itemize}
+
+\vspace{1.2em}
+\begin{tcolorbox}[
+  enhanced, colback=Surface, colframe=Accent, boxrule=1pt, arc=3pt,
+  left=12pt, right=12pt, top=10pt, bottom=10pt
+]
+\centering
+{\color{Muted}\small APPENDIX}\\[4pt]
+{\bfseries Meeting notes $\leftrightarrow$ requirements traceability}\\[6pt]
+{\small\color{Slate}
+Own products \S7.1 \textperiodcentered{} External always + owned-first rank \S7.2/15 \textperiodcentered{} Crawl \S14 \textperiodcentered{} Feed \S7.4/16 \textperiodcentered{}
+Cookie guest tracking \S18 \textperiodcentered{} Deferred auth \S18 \textperiodcentered{} OOS still shows externals \S7.1 \textperiodcentered{} Custom orders \S7.6 \textperiodcentered{}
+Criteria alerts \S7.5/17 \textperiodcentered{} First-party digital profile \S16 \textperiodcentered{} Vector NL search \S15
+}
+\end{tcolorbox}
+
+\vfill
+\begin{center}
+{\color{Muted}\small
+--- End of Phase~1 Software Engineering Document (v0.1.0) ---
+}
+\end{center}
+
+\end{document}

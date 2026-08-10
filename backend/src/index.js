@@ -7,7 +7,7 @@ import { guestSession } from "./middleware/guestSession.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { optionalAdmin, ensureAdminSeed } from "./middleware/adminAuth.js";
 import { ensureCatalogSeed } from "./services/seed.js";
-import { ensureProductEmbeddings } from "./services/embeddingService.js";
+import { ensureProductEmbeddings, warmVectorStore } from "./services/embeddingService.js";
 import authRoutes from "./routes/auth.js";
 import meRoutes from "./routes/me.js";
 import eventsRoutes from "./routes/events.js";
@@ -100,9 +100,15 @@ async function boot() {
   }
 
   try {
+    await warmVectorStore();
+  } catch (err) {
+    console.error("Vector store warm-up failed:", err.message);
+  }
+
+  try {
     const emb = await ensureProductEmbeddings();
     console.log(
-      `Embeddings: ${emb.updated} updated / ${emb.total} total (${emb.model})`
+      `Embeddings: ${emb.updated} updated / ${emb.total} total (${emb.model}) [${emb.vectorStore || "sqlite"}]`
     );
   } catch (err) {
     console.error("Embedding sync failed:", err.message);

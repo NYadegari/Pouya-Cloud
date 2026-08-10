@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { ShopHeader } from "@/components/ShopHeader";
 import { ProductCard } from "@/components/ProductCard";
-import { recentSearches } from "@/lib/recentSearches";
+import { recentSearches, recentAffinity } from "@/lib/recentSearches";
 import type {
   Category,
   Product,
@@ -81,6 +81,10 @@ export default function ShopPage() {
           setAnswer(null);
           setInterpretation(null);
           setMethod(null);
+          if (cat) {
+            recentAffinity.rememberCategory(cat);
+            api.track("category_browse", { category: cat }).catch(() => {});
+          }
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : "بارگذاری فروشگاه ناموفق بود");
@@ -98,7 +102,12 @@ export default function ShopPage() {
           ? new URLSearchParams(window.location.search)
           : null;
       const initialQ = params?.get("q")?.trim() || "";
+      const initialCat = params?.get("category")?.trim() || "";
       if (initialQ) setQuery(initialQ);
+      if (initialCat) {
+        setCategory(initialCat);
+        recentAffinity.rememberCategory(initialCat);
+      }
 
       try {
         await api.track("shop_viewed", { path: "/shop" });
@@ -115,7 +124,10 @@ export default function ShopPage() {
       } catch {
         /* guest ok */
       }
-      await loadProducts({ q: initialQ, category: "" });
+      await loadProducts({
+        q: initialQ,
+        category: initialCat,
+      });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -134,6 +146,10 @@ export default function ShopPage() {
   async function selectCategory(key: string) {
     const next = category === key ? "" : key;
     setCategory(next);
+    if (next) {
+      recentAffinity.rememberCategory(next);
+      api.track("category_browse", { category: next }).catch(() => {});
+    }
     await loadProducts({ category: next });
   }
 

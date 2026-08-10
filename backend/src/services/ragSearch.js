@@ -3,8 +3,11 @@ import { parseIntentLocal } from "./intentParser.js";
 import { parseIntentOpenAI, openaiConfigured } from "./openaiClient.js";
 import {
   embedQuery,
-  loadEmbeddedCatalog,
+  embedBackend,
+  activeEmbedModel,
 } from "./embeddingService.js";
+import { loadCatalogForSearch, vectorStoreMode } from "./vectorStore.js";
+import { enrichIntentSemantic } from "./semanticIntent.js";
 import { cosineSimilarity } from "./vectorMath.js";
 import { prisma } from "../db.js";
 
@@ -65,43 +68,48 @@ function enrichChips(intent) {
 
 async function resolveIntent(rawQuery, uiCategory) {
   const local = parseIntentLocal(rawQuery, uiCategory);
-  if (!openaiConfigured()) return local;
 
-  // GapGPT chat is often slow; keep search snappy with local intent first.
-  // Optional LLM enrichment only if it returns within a short window.
-  const enrichMs = Number(process.env.OPENAI_CHAT_TIMEOUT_MS || 4000);
-  try {
-    const llm = await Promise.race([
-      parseIntentOpenAI(rawQuery, uiCategory),
-      new Promise((_, reject) =>
-        setTimeout(() => {
-          const err = new Error("intent timeout");
-          err.code = "TIMEOUT";
-          reject(err);
-        }, enrichMs)
-      ),
-    ]);
-    return {
-      ...local,
-      ...llm,
-      category: llm.category || local.category,
-      maxPrice: llm.maxPrice ?? local.maxPrice,
-      minPrice: llm.minPrice ?? local.minPrice,
-      keywords:
-        llm.keywords?.length > 0 ? llm.keywords : local.keywords,
-      rewrittenQuery: llm.rewrittenQuery || local.rewrittenQuery,
-      summary: llm.summary || local.summary,
-      chips: enrichChips({
+  if (openaiConfigured()) {
+    const enrichMs = Number(process.env.OPENAI_CHAT_TIMEOUT_MS || 4000);
+    try {
+      const llm = await Promise.race([
+        parseIntentOpenAI(rawQuery, uiCategory),
+        new Promise((_, reject) =>
+          setTimeout(() => {
+            const err = new Error("intent timeout");
+            err.code = "TIMEOUT";
+            reject(err);
+          }, enrichMs)
+        ),
+      ]);
+      return {
+        ...local,
+        ...llm,
         category: llm.category || local.category,
         maxPrice: llm.maxPrice ?? local.maxPrice,
         minPrice: llm.minPrice ?? local.minPrice,
-      }),
-      source: "openai+rules",
-    };
-  } catch (err) {
-    console.warn("OpenAI intent fallback to rules:", err.message);
-    return { ...local, source: "rules-fallback" };
+        keywords:
+          llm.keywords?.length > 0 ? llm.keywords : local.keywords,
+        rewrittenQuery: llm.rewrittenQuery || local.rewrittenQuery,
+        summary: llm.summary || local.summary,
+        chips: enrichChips({
+          category: llm.category || local.category,
+          maxPrice: llm.maxPrice ?? local.maxPrice,
+          minPrice: llm.minPrice ?? local.minPrice,
+        }),
+        source: "openai+rules",
+      };
+    } catch (err) {
+      console.warn("OpenAI intent fallback to semantic rules:", err.message);
+      return enrichIntentSemantic(
+        { ...local, source: "rules-fallback" },
+        rawQuery
+      );
+    }
   }
+
+  // Local neural path: rules + semantic category/brand prototypes
+  return enrichIntentSemantic(local, rawQuery);
 }
 
 /**
@@ -131,34 +139,65 @@ export async function ragSearch({
     };
   }
 
-  // Local intent is instant; LLM enrich + embed in parallel with short caps
+  // Prefer embedding of enriched rewritten query when available
   const localIntent = parseIntentLocal(rawQuery, uiCategory || null);
-  const [intent, embedResult] = await Promise.all([
-    resolveIntent(rawQuery, uiCategory || null),
-    embedQuery(localIntent.rewrittenQuery || rawQuery),
-  ]);
+  const intent = await resolveIntent(rawQuery, uiCategory || null);
+  const embedResult = await embedQuery(
+    intent.rewrittenQuery || localIntent.rewrittenQuery || rawQuery
+  );
 
   const qVec = embedResult.vector;
   const model = embedResult.model;
   const degraded = Boolean(embedResult.degraded);
-  let catalog = await loadEmbeddedCatalog();
+
+  const catalogLoad = await loadCatalogForSearch(qVec, {
+    limit: Math.max(limit * 4, 80),
+    filter: intent.category ? { category: intent.category } : null,
+    embeddingModel: activeEmbedModel(),
+  });
+  const storeBackend = catalogLoad.backend;
+  let catalog = catalogLoad.rows;
+
+  // Pre-scored from Qdrant ANN
+  const fromAnn = storeBackend === "qdrant" && catalog.some((r) => r.score != null);
 
   // If query embedding fell back to a different model/dim, score by keywords only
   const dimsOk =
-    catalog.length > 0 &&
-    qVec?.length &&
-    catalog[0].vector?.length === qVec.length;
+    fromAnn ||
+    (catalog.length > 0 &&
+      qVec?.length &&
+      catalog[0].vector?.length === qVec.length);
 
-  if (!dimsOk) {
+  if (!dimsOk && !fromAnn) {
     const products = await prisma.product.findMany();
-    catalog = products.map((product) => ({ product, vector: null }));
+    catalog = products.map((product) => ({ product, vector: null, score: null }));
   }
 
-  let scored = catalog.map(({ product, vector }) => {
+  let scored = catalog.map(({ product, vector, score: annScore }) => {
     let score = 0;
-    if (dimsOk && vector) score = cosineSimilarity(qVec, vector);
+    if (fromAnn && annScore != null) score = annScore;
+    else if (dimsOk && vector) score = cosineSimilarity(qVec, vector);
     return { product, score };
   });
+
+  // If Qdrant pre-filtered by category and returned few hits, also load unfiltered ANN
+  if (
+    fromAnn &&
+    intent.category &&
+    scored.length < Math.min(limit, 8)
+  ) {
+    const wider = await loadCatalogForSearch(qVec, {
+      limit: Math.max(limit * 4, 80),
+      embeddingModel: activeEmbedModel(),
+    });
+    if (wider.rows?.length) {
+      catalog = wider.rows;
+      scored = catalog.map(({ product, score: annScore }) => ({
+        product,
+        score: annScore ?? 0,
+      }));
+    }
+  }
 
   // Soft category boost before hard filter if category inferred
   if (intent.category) {
@@ -183,6 +222,19 @@ export async function ragSearch({
     });
   }
 
+  // Brand soft boost (from rules or semantic enrich)
+  const brandHint = intent.brand || null;
+  if (brandHint) {
+    scored = scored.map((row) => ({
+      ...row,
+      score:
+        String(row.product.brand || "").toLowerCase() ===
+        String(brandHint).toLowerCase()
+          ? row.score + 0.1
+          : row.score,
+    }));
+  }
+
   // Hard metadata filters
   scored = scored.filter(({ product }) => {
     if (intent.category && product.category !== intent.category) return false;
@@ -204,9 +256,14 @@ export async function ragSearch({
         ({ product }) =>
           !intent.category || product.category === intent.category
       )
-      .map(({ product, vector }) => ({
+      .map(({ product, vector, score: annScore }) => ({
         product,
-        score: dimsOk && vector ? cosineSimilarity(qVec, vector) : 0,
+        score:
+          fromAnn && annScore != null
+            ? annScore
+            : dimsOk && vector
+              ? cosineSimilarity(qVec, vector)
+              : 0,
       }))
       .sort((a, b) => b.score - a.score);
     scored = relaxed;
@@ -223,9 +280,18 @@ export async function ragSearch({
   const products = top.map((r) => serializeProduct(r.product, r.score));
   const answer = buildRagAnswer(intent, products);
 
-  let method = "rag+local-vector";
+  let method = "rag+local-hash";
+  const backend = embedBackend();
   if (openaiConfigured() && dimsOk && !degraded) method = "rag+openai-vector";
-  else if (openaiConfigured()) method = "rag+hybrid-fallback";
+  else if (backend === "neural" && dimsOk && !degraded)
+    method = "rag+local-neural";
+  else if (openaiConfigured() || backend === "neural")
+    method = "rag+hybrid-fallback";
+  else method = "rag+local-hash";
+
+  if (storeBackend === "qdrant" && dimsOk) {
+    method = `${method}+qdrant`;
+  }
 
   return {
     ok: true,
@@ -236,6 +302,7 @@ export async function ragSearch({
       ...intent,
       chips: enrichChips(intent),
       embeddingModel: model,
+      vectorStore: storeBackend || vectorStoreMode(),
       degraded: degraded || !dimsOk || undefined,
     },
     answer,

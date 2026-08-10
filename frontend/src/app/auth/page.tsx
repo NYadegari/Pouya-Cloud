@@ -67,7 +67,9 @@ function AuthForm() {
       const res =
         mode === "signup" ? await api.register(body) : await api.login(body);
       await api.track("otp_verified", { isNew: res.isNew, mode: res.mode });
-      router.push("/");
+      window.dispatchEvent(new Event("pc-auth-changed"));
+      const next = searchParams.get("next") || "/";
+      router.push(next);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "تأیید کد ناموفق بود");

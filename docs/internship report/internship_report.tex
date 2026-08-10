@@ -1,391 +1,536 @@
 % !TEX program = xelatex
 % گزارش کارآموزی — پویا کلود (Pouya Cloud)
+% قالب: مشابه گزارش دانشگاه صنعتی امیرکبیر
 % Compile:
 %   cd "docs/internship report"
 %   xelatex internship_report.tex
 %   xelatex internship_report.tex
 \documentclass[12pt,a4paper]{article}
 
-\usepackage[
-  top=2.3cm,
-  bottom=2.3cm,
-  right=2.5cm,
-  left=2.5cm,
-  headheight=26pt
-]{geometry}
-\usepackage{setspace}
-\setstretch{1.38}
-\usepackage{enumitem}
-\setlist[itemize]{topsep=0.35em,itemsep=0.2em,leftmargin=1.4em}
-\setlist[enumerate]{topsep=0.35em,itemsep=0.2em,leftmargin=1.6em}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{array}
-\usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
+\usepackage{geometry}
+\geometry{top=2.8cm,bottom=2.5cm,left=2.5cm,right=2.5cm}
 \usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
 \usepackage{hyperref}
-\usepackage{parskip}
+\usepackage{listings}
+\usepackage{setspace}
+\usepackage{enumitem}
 \usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
 
-\definecolor{Ink}{HTML}{0F172A}
-\definecolor{Muted}{HTML}{475569}
-\definecolor{Accent}{HTML}{0F766E}
-\definecolor{AccentSoft}{HTML}{CCFBF1}
-\definecolor{Line}{HTML}{E2E8F0}
-\definecolor{RuleSoft}{HTML}{94A3B8}
+% قاب دوخطی دور صفحه (سبک دانشگاهی)
+\AddToShipoutPictureBG{%
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=1.1pt]
+    ([xshift=1.2cm,yshift=-1.2cm]current page.north west)
+    rectangle
+    ([xshift=-1.2cm,yshift=1.2cm]current page.south east);
+  \draw[line width=0.55pt]
+    ([xshift=1.35cm,yshift=-1.35cm]current page.north west)
+    rectangle
+    ([xshift=-1.35cm,yshift=1.35cm]current page.south east);
+\end{tikzpicture}}
 
-\hypersetup{
-  colorlinks=true,
-  linkcolor=Accent,
-  urlcolor=Accent,
-  pdftitle={گزارش کارآموزی — پویا کلود},
-  pdfauthor={نگار یادگاری}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black}
+
+\usepackage{xepersian}
+\settextfont[
+  Path=./fonts/,
+  Extension=.ttf,
+  UprightFont=Vazirmatn-Regular,
+  BoldFont=Vazirmatn-Bold,
+  ItalicFont=Vazirmatn-Regular,
+  BoldItalicFont=Vazirmatn-Bold,
+  Scale=1.0
+]{Vazirmatn}
+\setlatintextfont{Times New Roman}
+\setmonofont{Times New Roman}
+\setdigitfont[
+  Path=./fonts/,
+  Extension=.ttf,
+  UprightFont=Vazirmatn-Regular,
+  BoldFont=Vazirmatn-Bold
+]{Vazirmatn}
+
+\setlength{\parindent}{0.7cm}
+\setlength{\parskip}{0.55em}
+\setstretch{1.5}
+\raggedbottom
+% فاصلهٔ عمودی داخل جدول‌ها
+\renewcommand{\arraystretch}{1.3}
+\setlength{\extrarowheight}{1pt}
+
+\renewcommand{\footnoterule}{\kern-3pt\hrule width 2in height 0.4pt\kern 2.6pt}
+
+% شمارندهٔ فصل برای شماره‌گذاری ۱-۱، ۳-۲ و …
+\newcounter{reportchapter}
+\renewcommand{\thereportchapter}{\arabic{reportchapter}}
+\renewcommand{\thesection}{\thereportchapter-\arabic{section}}
+\renewcommand{\thesubsection}{\thesection-\arabic{subsection}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+\titleformat{\section}{\bfseries\large}{\thesection}{0.85em}{}[\vspace{2pt}\titlerule]
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.85em}{}
+\titlespacing*{\section}{0pt}{1.35em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.05em}{0.5em}
+
+\newcommand{\chapterlike}[1]{%
+  \clearpage
+  \begin{center}
+    {\Large\bfseries #1}\\[4pt]
+    \rule{\textwidth}{1.1pt}
+  \end{center}
+  \vspace{0.6em}
 }
 
-% نشان شمارهٔ بخش
-\newcommand{\SectionBadge}[1]{%
-  \tikz[baseline=(badge.base)]{%
-    \node[
-      font=\bfseries\large,
-      text=Accent,
-      fill=AccentSoft,
-      draw=Accent,
-      line width=0.7pt,
-      rounded corners=4.5pt,
-      inner xsep=0.55em,
-      inner ysep=0.28em,
-      minimum width=1.55em,
-      align=center
-    ] (badge) {#1};%
-  }%
+% فصل شماره‌دار + ثبت در فهرست: «فصل سوم — عنوان»
+\newcommand{\chapternamed}[2]{%
+  \clearpage
+  \refstepcounter{reportchapter}%
+  \setcounter{section}{0}%
+  \setcounter{subsection}{0}%
+  \phantomsection
+  \addcontentsline{toc}{part}{#1 --- #2}%
+  \begin{center}
+    {\Large\bfseries #1}\\[2pt]
+    {\large\bfseries #2}\\[4pt]
+    \rule{\textwidth}{1.1pt}
+  \end{center}
+  \vspace{0.6em}
 }
-
-% خط تزئینی زیر عنوان بخش: نوار رنگی کوتاه + خط ظریف
-\newcommand{\SectionRule}{%
-  \par\noindent
-  {\color{Accent}\rule{1.85cm}{2.4pt}}%
-  {\color{Line}\rule{\dimexpr\textwidth-1.85cm\relax}{0.55pt}}%
-  \par
-}
-
-\titleformat{\section}
-  {\normalfont\Large\bfseries\color{Ink}}
-  {\SectionBadge{\thesection}}
-  {0.7em}
-  {}
-  [\vspace{0.45em}\SectionRule\vspace{0.35em}]
-
-\titleformat{\subsection}
-  {\normalfont\large\bfseries\color{Ink}}
-  {%
-    \tikz[baseline=-0.55ex]{%
-      \fill[Accent] (0,0) rectangle (0.14em,1.05em);%
-    }\hspace{0.55em}%
-    \textcolor{Accent}{\thesubsection}%
-  }
-  {0.55em}
-  {}
-
-\titlespacing*{\section}{0pt}{1.75em}{0.85em}
-\titlespacing*{\subsection}{0pt}{1.25em}{0.45em}
 
 \pagestyle{fancy}
 \fancyhf{}
-\renewcommand{\headrulewidth}{0.35pt}
-\renewcommand{\footrulewidth}{0.25pt}
-\fancyhead[R]{\small\color{Muted}گزارش کارآموزی — پویا کلود}
-\fancyhead[L]{\small\color{Muted}نگار یادگاری}
-\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}}
 
-% ─── فارسی و راست‌به‌چپ ─────────────────────────────────────────
-\usepackage{xepersian}
-% فونت‌های استاتیک همراه گزارش (قابل حمل، بدون وابستگی به فونت سیستم)
-\settextfont[
-  Path = ./fonts/,
-  Extension = .ttf,
-  UprightFont = Vazirmatn-Regular,
-  BoldFont = Vazirmatn-Bold,
-  Scale = 1.04,
-  Ligatures = TeX
-]{Vazirmatn}
-\setlatintextfont{Times New Roman}
-\setdigitfont[
-  Path = ./fonts/,
-  Extension = .ttf,
-  UprightFont = Vazirmatn-Regular,
-  BoldFont = Vazirmatn-Bold
-]{Vazirmatn}
-
-% میان‌بر برای واژه‌های انگلیسی داخل متن فارسی
+% واژه‌های انگلیسی داخل متن فارسی
 \newcommand{\en}[1]{\lr{#1}}
+% پرانتز دور عبارت انگلیسی (جلوگیری از برعکس‌شدن پرانتز در RTL)
+\newcommand{\enp}[1]{\lr{(#1)}}
+
+% ظاهر فهرست (بدون cftsetindents که روی صفحهٔ اول متن می‌ریخت)
+\AtBeginDocument{%
+  \renewcommand{\cftpartfont}{\bfseries}%
+  \renewcommand{\cftpartpagefont}{\bfseries}%
+  \renewcommand{\cftpartleader}{\cftdotfill{\cftdotsep}}%
+  \renewcommand{\cftsecfont}{\normalfont}%
+  \renewcommand{\cftsecpagefont}{\normalfont}%
+  \renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}%
+  \renewcommand{\cftsubsecfont}{\normalfont}%
+  \renewcommand{\cftsubsecpagefont}{\normalfont}%
+  \renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}%
+  \renewcommand{\cftdotsep}{1}%
+  \setlength{\cftbeforepartskip}{0.85em}%
+  \setlength{\cftbeforesecskip}{0.35em}%
+  \setlength{\cftbeforesubsecskip}{0.22em}%
+  \setlength{\cftpartindent}{0em}%
+  \setlength{\cftpartnumwidth}{0em}%
+  \setlength{\cftsecindent}{0.8em}%
+  \setlength{\cftsecnumwidth}{3.6em}%
+  \setlength{\cftsubsecindent}{2.0em}%
+  \setlength{\cftsubsecnumwidth}{4.8em}%
+  \renewcommand{\cftsecaftersnum}{\hspace{0.6em}}%
+  \renewcommand{\cftsubsecaftersnum}{\hspace{0.6em}}%
+  \renewcommand{\thepart}{}%
+}
 
 \begin{document}
-\pagestyle{empty}
+
+% فونت مثل قالب نمونه (Vazirmatn)
+\settextfont[
+  Path=./fonts/,
+  Extension=.ttf,
+  UprightFont=Vazirmatn-Regular,
+  BoldFont=Vazirmatn-Bold,
+  Scale=1.0
+]{Vazirmatn}
+\setdigitfont[
+  Path=./fonts/,
+  Extension=.ttf,
+  UprightFont=Vazirmatn-Regular,
+  BoldFont=Vazirmatn-Bold
+]{Vazirmatn}
 
 % ===================== صفحهٔ عنوان =====================
+\thispagestyle{empty}
+% فاصلهٔ عمودی مثل قالب نمونه (\onehalfspacing = 1.5)
+\setstretch{1.5}
 \begin{center}
-  {\Large\color{Accent}\bfseries گزارش کارآموزی}\\[0.9em]
-  {\LARGE\bfseries سامانهٔ پویا کلود}\\[0.35em]
-  {\large\bfseries \lr{Pouya Cloud} — بازارگاه هوشمند ترکیبی}\\[1.2em]
-  {\color{Accent}\rule{2.4cm}{2.6pt}}{\color{Line}\rule{0.42\textwidth}{0.55pt}}\\[1.25em]
-  {\large کارآموز: \textbf{نگار یادگاری}}\\[0.55em]
-  {\large نام کاربری گیت‌هاب: \lr{\href{https://github.com/NYadegari}{NYadegari}}}\\[0.55em]
-  {\large مخزن پروژه: \lr{\href{https://github.com/NYadegari/Pouya-Cloud}{github.com/NYadegari/Pouya-Cloud}}}\\[1.1em]
-  {\large بازهٔ گزارش‌شده: فاز ۰ تا جست‌وجوی هوشمند \en{RAG}، فروشگاه و پنل ادمین}\\[0.4em]
-  {\large تاریخ تنظیم این نسخه: ۱۲ مرداد ۱۴۰۵}\\[1.6em]
+\vspace*{0.75cm}
+{\normalsize\bfseries بسمه تعالی}\\[0.45em]
+\includegraphics[height=3.4cm]{logo.jpeg}\\[0.4em]
+{\normalsize\bfseries دانشکده مهندسی کامپیوتر}\\[1.15em]
+{\LARGE\bfseries گزارش کارآموزی}\\[1.0em]
+{\normalsize\bfseries محل کارآموزی:}\\[0.15em]
+{پروژهٔ پویا کلود \lr{(Pouya Cloud)}}\\[0.7em]
+{\normalsize\bfseries موضوع:}\\[0.15em]
+{توسعهٔ بازارگاه هوشمند ترکیبی با جست‌وجوی معنایی، شخصی‌سازی و مدیریت کاربر}\\[0.9em]
+{\normalsize\bfseries نام دانشجو:}\\[0.15em]
+{نگار یادگاری}\\[0.5em]
+{\normalsize\bfseries شماره دانشجویی:}\\[0.15em]
+{۴۰۲۳۱۰۵۶}\\[0.5em]
+{\normalsize\bfseries استاد کارآموزی:}\\[0.15em]
+{دکتر سجاد شیرعلی شهرضا}\\[0.9em]
+{\normalsize\bfseries مرداد ۱۴۰۵}
 \end{center}
+\clearpage
+% فاصله خطوط بدنهٔ گزارش (مثل قالب نمونه)
+\setstretch{1.5}
 
-\noindent
-این سند گزارش پیشرفت کارآموزی روی پروژهٔ \textbf{پویا کلود} است. هدف آن ثبت شفاف کارهایی است که تاکنون انجام شده و فراهم‌کردن بستری است که در ادامهٔ دوره، با تکمیل هر بخش فنی، همین گزارش به‌روزرسانی شود.
+% ===================== سپاس‌گزاری =====================
+\chapterlike{سپاس‌گزاری}
 
-\vspace{0.8em}
+در ابتدا، سپاس و ستایش از درگاه خداوند متعال به‌خاطر توفیق انجام این دورهٔ کارآموزی و نگارش این گزارش.
+
+صمیمانه‌ترین تشکر خود را تقدیم خانواده‌ام می‌نمایم که همواره پشتیبانم بوده‌اند.
+
+از استاد محترم کارآموزی، جناب آقای دکتر سجاد شیرعلی شهرضا، به‌خاطر راهنمایی‌های ارزشمند در طول این دوره سپاسگزارم.
+
+از همچنین تمامی افرادی که در بررسی، بازخورد و آزمایش سامانهٔ پویا کلود مشارکت داشتند، قدردانی می‌کنم.
+
+امیدوارم این تجربه گامی مؤثر در مسیر رشد حرفه‌ای و علمی اینجانب باشد.
+
+\vspace{1.5em}
+\begin{flushleft}
+نگار یادگاری\\
+مرداد ۱۴۰۵
+\end{flushleft}
+\clearpage
+
+% ===================== چکیده =====================
+\chapterlike{چکیده}
+
+این گزارش حاصل دورهٔ کارآموزی اینجانب روی پروژهٔ \textbf{پویا کلود} است؛ یک بازارگاه هوشمند ترکیبی که هم کاتالوگ اختصاصی دارد و هم در آینده می‌تواند دادهٔ منابع بیرونی را برای جست‌وجو و پیشنهاد به‌کار گیرد. هدف گزارش، تشریح معماری سامانه، فناوری‌های به‌کاررفته و فعالیت‌های انجام‌شده از فاز هویت کاربر تا جست‌وجوی \en{RAG}، فروشگاه، سفارش، شخصی‌سازی خانه و پنل ادمین است.
+
+فناوری‌های اصلی پروژه \en{Node.js}، \en{Express}، \en{Prisma}، \en{SQLite}، \en{Next.js} و جست‌وجوی برداری با embedding عصبی محلی \enp{Xenova/multilingual-e5-small} بود. تمرکز عملی شامل پیاده‌سازی احراز هویت \en{OTP}، ادغام نشست مهمان، جست‌وجوی جمله‌ای فارسی، موتور پیشنهاد چندلایه در صفحهٔ خانه، ثبت و پیگیری سفارش و پنل مدیریت کالا بود.
+
+در فصول بعدی، معرفی پروژه و معماری، فناوری‌های فراگرفته‌شده، شرح فعالیت‌ها به‌تفکیک فاز و در پایان جمع‌بندی دستاوردها آمده است.
+
+\textbf{واژه‌های کلیدی:} بازارگاه هوشمند، \en{RAG}، embedding عصبی، \en{OTP}، شخصی‌سازی، \en{Next.js}، \en{Prisma}
+
+\clearpage
+
+% ===================== فهرست مطالب =====================
+\chapterlike{فهرست مطالب}
+\tableofcontents
+\clearpage
+
+% ===================== فهرست اختصارات =====================
+\chapterlike{فهرست علامت‌ها و اختصارات}
 \begin{center}
-{\small\color{Muted}
-نسخهٔ فعلی: ۰٫۵ — شرح کامل pipeline جست‌وجوی \en{RAG} + جمع‌بندی کارهای فروشگاه و ادمین}
+\begin{tabular}{|c|c|}
+\hline
+\textbf{معادل فارسی} & \textbf{علامت / اختصار} \\
+\hline
+رابط برنامه‌نویسی & \lr{API — Application Programming Interface} \\
+\hline
+تولید تقویت‌شده با بازیابی & \lr{RAG — Retrieval-Augmented Generation} \\
+\hline
+کد یک‌بارمصرف & \lr{OTP — One-Time Password} \\
+\hline
+توکن وب JSON & \lr{JWT — JSON Web Token} \\
+\hline
+سرویس وب آرام & \lr{REST — Representational State Transfer} \\
+\hline
+اس‌کیو‌لایت & \lr{SQLite} \\
+\hline
+جی‌سان & \lr{JSON — JavaScript Object Notation} \\
+\hline
+کنترل نسخه & \lr{Git} \\
+\hline
+چارچوب رابط کاربری & \lr{Next.js (React)} \\
+\hline
+نگاشت شیء–رابطه & \lr{ORM — Object-Relational Mapping} \\
+\hline
+هوش مصنوعی مولد & \lr{LLM — Large Language Model} \\
+\hline
+شباهت برداری & \lr{Vector / Embedding Search} \\
+\hline
+مدل embedding چندزبانه & \lr{E5 — multilingual-e5-small} \\
+\hline
+کتابخانه یادگیری ماشین در مرورگر/Node & \lr{Transformers.js} \\
+\hline
+میان‌افزار & \lr{Middleware} \\
+\hline
+احراز هویت & \lr{Authentication / Auth} \\
+\hline
+مجوزدهی & \lr{Authorization} \\
+\hline
+صفحهٔ جزئیات کالا & \lr{PDP — Product Detail Page} \\
+\hline
+رویداد رفتاری & \lr{Behavior Event} \\
+\hline
+\end{tabular}
 \end{center}
+\clearpage
 
-\newpage
-\pagestyle{fancy}
-\setcounter{page}{1}
+% ===================== فصل اول =====================
+\chapternamed{فصل اول}{مقدمه}
 
-% ===================== ۱ =====================
-\section{مقدمه و معرفی پروژه}
+\section{پیش‌درآمد}
 
-پویا کلود یک \textbf{بازارگاه هوشمند ترکیبی} است؛ یعنی هم می‌تواند کاتالوگ اختصاصی خود را داشته باشد و هم در آینده داده‌های منابع بیرونی (مانند فروشگاه‌های آنلاین) را برای جست‌وجو، پیشنهاد و هشدار قیمت به‌کار بگیرد. در فازهای ابتدایی، پیش از ورود به خزش و جست‌وجوی معنایی، لازم بود زیرساخت \textbf{هویت کاربر} و \textbf{ردیابی رفتار داخل سایت} پایدار شود؛ چون بدون هویت قابل اتکا، شخصی‌سازی و ادغام تاریخچهٔ مهمان معنا ندارد.
+کارآموزی یکی از ارکان اساسی آموزش مهندسی در دانشگاه‌های معتبر است. این دوره فرصتی را فراهم می‌آورد تا دانشجو آموخته‌های نظری را در محیط واقعی توسعهٔ نرم‌افزار به‌کار گیرد و با چالش‌های عملی — از طراحی پایگاه داده تا تجربهٔ کاربری و امنیت — روبه‌رو شود.
 
-تمرکز این دورهٔ گزارش‌شده روی «مدیریت کاربر» بوده است: کاربر می‌تواند بدون ورود کامل سایت را ببیند، سپس با \textbf{ایمیل یا موبایل} (دقیقاً یکی از آن‌ها) و کد یک‌بارمصرف وارد شود و پس از تأیید، تاریخچهٔ نشست مهمان به حساب او بچسبد.
+صنعت تجارت الکترونیک و بازارگاه‌های آنلاین در سال‌های اخیر رشد چشمگیری داشته است. کاربران دیگر فقط با کلیدواژه جست‌وجو نمی‌کنند؛ انتظار دارند با جملهٔ خودمانی فارسی (مثلاً «مک‌بوک ایر دانشجویی زیر ۸۰ میلیون») نتیجهٔ مرتبط بگیرند و پس از چند بازدید، پیشنهادهای شخصی‌سازی‌شده ببینند. پاسخ به این نیازها مستلزم ترکیب جست‌وجوی معنایی، ردیابی رفتار و معماری هویت قابل اتکا است.
 
-\section{اهداف کارآموزی در این مرحله}
+پروژهٔ \textbf{پویا کلود} \enp{Pouya Cloud} در همین راستا طراحی شده است: یک بازارگاه هوشمند ترکیبی با کاتالوگ نمونهٔ غنی (حدود ۱۴۴ کالا از برندهای اپل، سامسونگ و شیائومی)، جست‌وجوی \en{RAG}، صفحهٔ خانهٔ شخصی‌سازی‌شده، سبد و سفارش، و پنل ادمین. مخزن پروژه به‌صورت عمومی در گیت‌هاب منتشر شده است:
+\lr{\href{https://github.com/NYadegari/Pouya-Cloud}{github.com/NYadegari/Pouya-Cloud}}.
 
-اهداف مشخص این بازه عبارت‌اند از:
+\section{اهداف کارآموزی}
+
+هدف اصلی این دوره، آشنایی عملی با فرایند توسعهٔ یک سامانهٔ وب کامل — از بک‌اند تا رابط کاربری — و کسب تجربهٔ کار با فناوری‌های مدرن جست‌وجو و شخصی‌سازی بود. اهداف فرعی عبارت‌اند از:
 
 \begin{enumerate}
-  \item طراحی و پیاده‌سازی \textbf{بک‌اند} با \en{Node.js} و \en{Express} به‌همراه مدل داده در \en{Prisma} و پایگاه \en{SQLite} برای توسعهٔ سریع محلی؛
-  \item تعریف سیاست کوکی مهمان (\en{pc\_sid}) و نشست احراز هویت (\en{pc\_token} مبتنی بر \en{JWT})؛
-  \item پیاده‌سازی جریان \en{OTP} برای ایمیل و موبایل، با ارسال واقعی پیامک از طریق سرویس \textbf{ملی‌پیامک}؛
-  \item ساخت رابط کاربری تیره، تمیز و راست‌به‌چپ برای ورود / ثبت‌نام و فروشگاه؛
-  \item پیاده‌سازی جست‌وجوی جمله‌ای با الگوی \en{RAG} و بازیابی برداری؛
-  \item پنل ادمین برای مدیریت کالا و غنی‌سازی کاتالوگ با برندهای واقعی؛
-  \item مستندسازی تصمیم‌ها و به‌روزرسانی مستمر گزارش کارآموزی در مخزن گیت‌هاب.
+  \item طراحی و پیاده‌سازی لایهٔ \textbf{هویت کاربر} با کوکی مهمان، \en{OTP} و ادغام تاریخچهٔ رفتار؛
+  \item ساخت \textbf{فروشگاه} با جست‌وجوی جمله‌ای فارسی و فیلتر دسته/قیمت؛
+  \item پیاده‌سازی \textbf{جست‌وجوی معنایی} با الگوی \en{RAG} و embedding محلی؛
+  \item طراحی \textbf{موتور پیشنهاد} در صفحهٔ خانه بر اساس جست‌وجو، بازدید، سبد و دسته؛
+  \item تکمیل \textbf{چرخهٔ خرید}: سبد، ثبت سفارش، پیگیری وضعیت و مدیریت در ادمین؛
+  \item مستندسازی تصمیم‌های فنی و نگارش گزارش کارآموزی.
 \end{enumerate}
 
-\section{معماری فعلی سامانه}
+\section{ساختار گزارش}
 
-ساختار مخزن به‌صورت مونوریپو ساده است:
+این گزارش در پنج فصل تنظیم شده است. فصل اول مقدمه و اهداف را بیان می‌کند. فصل دوم پروژهٔ پویا کلود، معماری و اجزای اصلی را معرفی می‌کند. فصل سوم فناوری‌های فراگرفته‌شده — بک‌اند، فرانت‌اند، \en{RAG}، embedding عصبی — را شرح می‌دهد.
 
+فصل چهارم فعالیت‌های انجام‌شده را به‌تفکیک فاز (هویت، فروشگاه، جست‌وجو، خانه، سفارش، رفع باگ) بیان می‌کند. فصل پنجم جمع‌بندی، دستاوردها، چالش‌ها و پیشنهادها را ارائه می‌دهد. در انتها فهرست مراجع آمده است.
+
+% ===================== فصل دوم =====================
+\chapternamed{فصل دوم}{معرفی پروژه و محیط کار}
+
+\section{معرفی پویا کلود}
+
+پویا کلود یک \textbf{بازارگاه هوشمند ترکیبی} \enp{Hybrid Marketplace} است. در فاز فعلی، کاتالوگ داخلی با کالاهای «خودی» (قابل سفارش مستقیم) و «بیرونی» (فقط پیشنهاد) پشتیبانی می‌شود. دسته‌بندی‌ها شامل موبایل، تبلت، لپ‌تاپ، پوشیدنی، صوتی، تلویزیون، خانهٔ هوشمند و لوازم جانبی است.
+
+ویژگی‌های کلیدی محصول در این نسخه:
 \begin{itemize}
-  \item پوشهٔ \en{backend/}: واسط برنامه‌نویسی (\en{API})، میدلور کوکی، سرویس \en{OTP}، کاتالوگ، \en{RAG}/embedding و پنل ادمین؛
-  \item پوشهٔ \en{frontend/}: اپلیکیشن \en{Next.js} با رابط فارسی، فروشگاه، سبد و \en{/admin}؛
-  \item پوشهٔ \en{docs/}: مستندات مهندسی نرم‌افزار، تصمیم‌های فاز ۰ و همین گزارش کارآموزی.
+  \item ورود / ثبت‌نام با \textbf{ایمیل یا موبایل} (دقیقاً یکی) و کد یک‌بارمصرف؛
+  \item مرور و جست‌وجوی هوشمند بدون اجبار به ورود؛
+  \item شخصی‌سازی صفحهٔ خانه بر اساس \textbf{همهٔ} فعالیت‌های اخیر کاربر؛
+  \item ثبت سفارش برای کالاهای خودیِ موجود پس از تکمیل پروفایل؛
+  \item پنل ادمین جدا برای مدیریت کالا و وضعیت سفارش.
 \end{itemize}
 
-در سمت سرور، هر درخواست ابتدا در صورت نبود کوکی مهمان یک شناسهٔ یکتا می‌گیرد. در صورت وجود توکن معتبر، کاربر احراز هویت‌شده به درخواست متصل می‌شود. پس از تأیید \en{OTP}، پروفایل دیجیتال و رویدادهای رفتاری ثبت‌شده در حالت مهمان به کاربر ادغام می‌شوند. این تصمیم برای محصولاتی که «اول مرور، بعد ورود» دارند حیاتی است.
+\section{معماری سامانه}
 
-برای جلوگیری از مشکل مرورگر بین آدرس‌های \en{localhost} و \en{127.0.0.1}، مبدأهای مجاز \en{CORS} هر دو را می‌پذیرند تا درخواست‌های فرانت‌اند با خطای \lr{Failed to fetch} روبه‌رو نشوند.
+مخزن به‌صورت مونوریپو ساده سازمان‌دهی شده است.
 
-\section{کارهای انجام‌شده تا این نسخه}
-
-\subsection{بک‌اند و احراز هویت}
-\begin{itemize}
-  \item اسکلت سرور \en{Express}، پیکربندی متغیرهای محیطی و نمونهٔ \en{.env.example} بدون افشای رمزها؛
-  \item مدل‌های \en{User}، \en{DigitalProfile}، \en{OtpChallenge} و \en{BehaviorEvent} در \en{Prisma}؛
-  \item درخواست و تأیید کد یک‌بارمصرف؛ هش‌کردن کد در پایگاه داده و انقضای زمانی؛
-  \item ادغام نشست مهمان پس از ورود موفق؛
-  \item مسیرهای اصلی: درخواست \en{OTP}، تأیید \en{OTP}، \lr{/api/me}، ثبت رویداد و خروج.
-\end{itemize}
-
-\subsection{ارسال پیامک با ملی‌پیامک}
-به‌جای تکیه بر بسته‌ای که روی نسخه‌های جدید \en{Node} ناپایدار بود، ارسال از طریق \en{REST} مستقیم پنل پیامک پیاده‌سازی شد. برای امنیت، کلیدها فقط در \en{.env} محلی نگه داشته می‌شوند و در مخزن عمومی قرار نمی‌گیرند. همچنین نمایش «کد توسعه» در رابط کاربری حذف شد تا کد تأیید فقط از کانال واقعی (پیامک) به‌دست کاربر برسد.
-
-\subsection{فرانت‌اند}
-\begin{itemize}
-  \item صفحهٔ ورود / ثبت‌نام با انتخاب موبایل یا ایمیل و مرحلهٔ وارد کردن کد؛
-  \item پس از ورود موفق، هدایت به صفحهٔ فروشگاه با پیام خوش‌آمدگویی ساده؛
-  \item صفحهٔ حساب کاربری برای ترجیحات، تغییر هویت، نشست‌ها، خروجی داده و حذف حساب؛
-  \item پشتیبانی راست‌به‌چپ و تایپوگرافی فارسی در کل رابط.
-\end{itemize}
-
-\subsection{مستندسازی و مخزن}
-تصمیم‌های قفل‌شدهٔ فاز ۰ (هویت، کوکی، ادغام، پیامک) مستند شد و کد در قالب چند کامیت منطقی روی برنچ اصلی مخزن
-\lr{\href{https://github.com/NYadegari/Pouya-Cloud}{NYadegari/Pouya-Cloud}}
-منتشر گردید.
-
-\section{نتایج قابل مشاهده}
-
-در وضعیت فعلی می‌توان به‌صورت محلی سرور و وب را بالا آورد، با شماره موبایل کد واقعی دریافت کرد، وارد شد، فروشگاه را مرور کرد، با جملهٔ خودمانی جست‌وجوی هوشمند انجام داد، سبد ساخت و (پس از تکمیل پروفایل) سفارش ثبت کرد. ادمین نیز از مسیر \en{/admin} کالاها را مدیریت می‌کند.
-
-\subsection{فاز ۳ — ثبت‌نام و ورود}
-مسیرهای \en{/api/auth/register} و \en{/api/auth/login} بر پایهٔ \en{OTP} اضافه شدند (بدون رمز عبور، مطابق تصمیم فاز ۰). پس از موفقیت، کاربر ساخته یا برگردانده می‌شود، توکن نشست در کوکی قرار می‌گیرد، پروفایل مهمان ادغام می‌شود و کوکی مهمان \textbf{چرخش} می‌کند.
-
-\subsection{فاز ۴ — محافظت مسیرها}
-سفارش و سفارش سفارشی فقط با احراز هویت قابل ثبت‌اند. هشدارها \textbf{soft-gate} دارند: مهمان می‌تواند پیش‌نویس بسازد، اما فعال‌سازی پیامک/ایمیل پس از ورود است. جست‌وجو، جزئیات کالا، مرور کاتالوگ و فید پایه عمومی مانده‌اند.
-
-\subsection{فاز ۵ — مدیریت حساب کاربری}
-برای کاربر واردشده این قابلیت‌ها اضافه شد:
-\begin{itemize}
-  \item ویرایش ترجیحات از طریق \en{PATCH /api/me} (مثل نام نمایشی)؛
-  \item تغییر ایمیل یا موبایل با ارسال و تأیید دوبارهٔ \en{OTP} (همچنان فقط یکی از دو کانال فعال می‌ماند)؛
-  \item مدیریت نشست‌ها بر اساس \en{JWT jti} ذخیره‌شده در پایگاه: فهرست، قطع یک نشست، خروج از همه دستگاه‌ها؛
-  \item اسکلت حقوق داده: \en{GET /api/me/export} و \en{DELETE /api/me}؛
-  \item به‌روزرسانی رابط \en{/account} برای پوشش همین جریان‌ها.
-\end{itemize}
-
-\subsection{فاز ۶ — امنیت و کیفیت}
-برای مقاوم‌سازی احراز هویت این موارد اعمال شد:
-\begin{itemize}
-  \item محدودیت نرخ روی مسیرهای \en{OTP}/ورود و کول‌داون بین درخواست‌های کد؛
-  \item سقف تلاش اشتباه برای هر چالش \en{OTP} و انقضای زمانی کد؛
-  \item لاگ ساختاریافتهٔ رویدادهای auth بدون افشای رمز یا کد؛
-  \item مجموعهٔ تست خودکار (\en{npm test}) برای نرمال‌سازی/\en{hash} کد و ادغام پروفایل مهمان به کاربر؛
-  \item پس از \en{logout}، نشست جاری ابطال می‌شود و مسیرهای محافظت‌شده دوباره \en{401} می‌گیرند.
-\end{itemize}
-
-\subsection{تکمیل پروفایل کاربر (الزام تلفن برای خرید)}
-برای نزدیک‌شدن به قوانین محصول، فیلدهای پروفایل (\en{firstName}، \en{lastName}، آدرس، کدپستی، تلفن ثابت اختیاری) به مدل \en{User} اضافه شد. موبایل برای کامل‌بودن پروفایل الزامی است؛ ایمیل و تلفن ثابت اختیاری‌اند. صفحهٔ \en{/account} فرم ویرایش و هشدار ناقص‌بودن پروفایل را نشان می‌دهد و تسویه‌حساب سبد فقط پس از احراز هویت و کامل‌بودن پروفایل مجاز است.
-
-\subsection{فروشگاه و تجربهٔ خرید (UI کاتالوگ)}
-پس از تکمیل هویت، تمرکز روی تجربهٔ کشف و خرید گذاشته شد:
-\begin{itemize}
-  \item صفحهٔ اصلی فروشگاه با مرور کالا، جست‌وجوی هوشمند، فیلتر دسته‌بندی و نمایش تعداد کالا در هر دسته؛
-  \item صفحهٔ جزئیات کالا (\en{PDP}) با تصویر، برند، توضیح، وضعیت موجودی/منبع و امکان ساخت هشدار قیمت پیش‌نویس؛
-  \item سبد خرید محلی در مرورگر (\en{localStorage}) و ثبت سفارش از طریق \en{API} فقط برای کالاهای \textbf{خودی و موجود}؛
-  \item کامپوننت‌های مشترک هدر فروشگاه و کارت کالا برای یکپارچگی ظاهر؛
-  \item اولویت‌بندی نمایش نتایج: موجودی خودیِ موجود، سپس سایر موجودی خودی، سپس پیشنهاد بیرونی.
-\end{itemize}
-
-\subsection{غنی‌سازی کاتالوگ با برندهای واقعی بازار}
-کاتالوگ نمونهٔ قبلی با حدود \textbf{۱۴۴ کالای واقعی‌مانند} از سه برند \textbf{اپل}، \textbf{سامسونگ} و \textbf{شیائومی} (شامل ردمی و پوکو) جایگزین شد. دسته‌ها شامل موبایل، تبلت، لپ‌تاپ، پوشیدنی، صوتی، تلویزیون، خانه هوشمند و لوازم جانبی است. برای هر کالا عنوان فارسی، توضیح کوتاه، قیمت تقریبی بازار (تومان)، وضعیت موجودی، منبع (خودی/بیرونی) و تصویر نگه داشته می‌شود تا تست جست‌وجو، فیلتر و خرید واقعی‌تر باشد.
-
-\subsection{پنل ادمین مدیریت کالا}
-برای مدیریت عملیاتی کاتالوگ، لایهٔ ادمین جدا از ورود \en{OTP} کاربران پیاده شد:
-\begin{itemize}
-  \item مدل \en{Admin} با نام کاربری و رمز عبور هش‌شده (\en{scrypt}) و کوکی \en{JWT} مجزا (\en{pc\_admin})؛
-  \item حساب پیش‌فرض از متغیر محیطی (\en{ADMIN\_USERNAME} / \en{ADMIN\_PASSWORD})؛
-  \item \en{API} کامل \en{CRUD}: فهرست با جست‌وجو/فیلتر، افزودن، ویرایش، حذف و بازسازی ایندکس وکتور؛
-  \item رابط \en{/admin/login} و \en{/admin} برای کار روزمره روی کالاها؛
-  \item پس از ایجاد یا ویرایش کالا، embedding همان کالا به‌روز می‌شود تا جست‌وجوی هوشمند با کاتالوگ هم‌خوان بماند.
-\end{itemize}
-
-\section{جریان جست‌وجوی هوشمند (\en{RAG} + وکتور) — از پرامپت تا نتیجه}
-
-یکی از اهداف کلیدی این بازه، امکان جست‌وجو با \textbf{جملهٔ خودمانی فارسی} بود؛ نه فقط تطبیق کلمه به کلمه. نمونهٔ پرامپت کاربر:
-
-\begin{center}
-\textit{«من بهترین هندزفری با نویزکنسلینگ می‌خوام»}
-\end{center}
-
-در ادامه، مسیری که این رشته تا نمایش نتایج طی می‌کند شرح داده می‌شود.
-
-\subsection{گام ۰ — آماده‌سازی آفلاین (قبل از جست‌وجو)}
-برای هر کالا در پایگاه، یک \textbf{سند متنی غنی} ساخته می‌شود که معمولاً شامل عنوان، توضیح، برند، دسته، برچسب‌های مترادف فارسی/انگلیسی، وضعیت موجودی و اشاره به قیمت است. سپس با مدل embedding (محلی یا از طریق \en{API} سازگار با OpenAI مانند GapGPT با مدل \en{text-embedding-3-small}) به بردار عددی تبدیل و در فیلدهای \en{embedding} / \en{embeddingModel} روی جدول \en{Product} ذخیره می‌شود. در مقیاس فعلی (\textasciitilde{}۱۵۰ کالا) ذخیره در \en{SQLite} کافی است و نیازی به بالا آوردن \en{Docker} یا \en{Qdrant} نیست؛ برای مقیاس بزرگ‌تر مهاجرت به \en{pgvector} یا \en{Qdrant} در نقشهٔ راه است.
-
-\subsection{گام ۱ — ورود پرامپت در رابط کاربری}
-کاربر در صفحهٔ فروشگاه جمله را در باکس «جست‌وجوی هوشمند» می‌نویسد (یا از مثال‌های آماده‌شده استفاده می‌کند) و ارسال می‌کند. فرانت‌اند رویداد تحلیلی را بدون مسدود کردن جست‌وجو ثبت می‌کند و درخواست را به مسیر
-\en{GET /api/catalog/smart-search?q=\ldots}
-می‌فرستد. برای جلوگیری از گیر کردن رابط، روی درخواست مرورگر \en{timeout} گذاشته شده است.
-
-\subsection{گام ۲ — درک قصد (\en{Intent Parsing})}
-سرویس جست‌وجو ابتدا سعی می‌کند محدودیت‌های ساخت‌یافته را از جمله استخراج کند. برای پرامپت نمونهٔ بالا خروجی مفهومی تقریباً چنین است:
-
-\begin{itemize}
-  \item \textbf{دسته:} صوتی (\en{audio}) — به‌خاطر واژه‌هایی مانند هندزفری / ایرفون / هدفون؛
-  \item \textbf{کلیدواژه‌ها:} نویزکنسلینگ، هندزفری، بهترین؛
-  \item \textbf{بازنویسی جست‌وجو:} متن کوتاه‌تر مناسب embedding (مثلاً «هندزفری نویزکنسلینگ ایرپاد بادز»)؛
-  \item \textbf{قیمت:} در این مثال سقف قیمت صریح نیست؛ اگر کاربر «زیر ۸۰ میلیون» می‌نوشت، به عدد صحیح تومان تبدیل می‌شد (با درنظرگرفتن اصطلاحات عامیانه مانند «تومن»).
-\end{itemize}
-
-این کار به دو لایه انجام می‌شود:
-\begin{enumerate}
-  \item \textbf{قواعد فارسی محلی} (همیشه در دسترس): تشخیص دسته با واژه‌نامه، استخراج بودجه با الگوهای «زیر / تا / میلیون / تومن»، نرمال‌سازی غلط‌های رایج (مثل «ایپد» $\rightarrow$ آیپد)؛
-  \item \textbf{مدل زبانی اختیاری} (اگر \en{OPENAI\_API\_KEY} و \en{BASE\_URL} تنظیم شده باشد): درخواست \en{chat/completions} با پاسخ \en{JSON} برای دسته، قیمت، کلمات کلیدی و یک جملهٔ خلاصهٔ فارسی.
-\end{enumerate}
-\noindent
-اگر سرویس بیرونی کند یا قطع باشد، پس از چند ثانیه \en{timeout} سامانه به قواعد محلی برمی‌گردد تا رابط کاربری قفل نشود.
-
-\subsection{گام ۳ — تبدیل کوئری به بردار}
-متن بازنویسی‌شده (یا خود پرامپت) با همان خانوادهٔ مدل embedding کالاها به بردار تبدیل می‌شود. این بردار نمایندهٔ معنایی درخواست کاربر است؛ بنابراین «هندزفری نویزکنسلینگ» به کالاهایی مثل ایرپادز پرو یا گلکسی بادز نزدیک‌تر می‌شود تا مثلاً به کابل شارژ.
-
-\subsection{گام ۴ — بازیابی برداری (\en{Retrieval})}
-بردار کوئری با embedding همهٔ کالاهای ایندکس‌شده مقایسه می‌شود و برای هر کالا \textbf{شباهت کسینوسی} محاسبه می‌گردد. کالاهایی با شباهت بالاتر، نامزدهای اولیهٔ نتیجه هستند. این همان بخش «بازیابی» در الگوی \en{RAG} است: به‌جای تولید آزادانه، ابتدا اسناد (کالاها) مرتبط از پایگاه بیرون کشیده می‌شوند.
-
-\subsection{گام ۵ — فیلتر فراداده و رتبه‌بندی تجاری}
-روی نامزدها فیلترهای ساخت‌یافته اعمال می‌شود (دسته، سقف/کف قیمت اگر استخراج شده باشد). سپس امتیاز معنایی با قواعد کسب‌وکار ترکیب می‌شود:
-\begin{itemize}
-  \item تقویت نرم اگر دسته یا کلیدواژه با عنوان/توضیح کالا هم‌خوان باشد؛
-  \item اولویت نمایش: موجودی خودیِ موجود $>$ موجودی خودیِ ناموجود $>$ پیشنهاد بیرونی؛
-  \item اگر فیلتر قیمت هیچ کالایی باقی نگذارد، یک‌بار قیمت شل می‌شود و نزدیک‌ترین گزینه‌های همان دسته برگردانده می‌شود (همراه توضیح به کاربر).
-\end{itemize}
-
-\subsection{گام ۶ — تولید پاسخ زمینه‌دار (\en{Augmented Generation})}
-بر اساس قصد فهمیده‌شده و چند عنوان برتر، یک \textbf{پاسخ کوتاه فارسی} ساخته می‌شود (مثلاً: «درخواست شما در دستهٔ صوتی با تمرکز روی نویزکنسلینگ فهمیده شد؛ نمونه نتایج: ایرپادز پرو ۲، گلکسی بادز ۳ پرو، …»). این بخش «تولید» در \en{RAG} است؛ اما تولید آزاد و بدون استناد نیست، بلکه به نتایج بازیابی‌شده گره خورده است. همزمان چیپ‌هایی مثل «صوتی» یا «تا ۸۰ میلیون تومان» برای شفافیت به رابط برمی‌گردد.
-
-\subsection{گام ۷ — نمایش در فروشگاه}
-فرانت‌اند لیست کالا، متن پاسخ، چیپ فیلترها و برچسب روش (\en{rag+openai-vector} یا در صورت کندی سرویس، \en{rag+hybrid-fallback}) را نشان می‌دهد. کاربر می‌تواند روی کارت کالا برود، به سبد اضافه کند یا هشدار قیمت بسازد.
-
-\subsection{جمع‌بندی فنی این بخش}
-\begin{itemize}
-  \item الگوی پیاده‌سازی‌شده: \textbf{Hybrid RAG} = درک قصد + بازیابی برداری + فیلتر SQLمانند روی فراداده + پاسخ توضیحی؛
-  \item مسیرهای \en{API}: \en{/api/catalog/smart-search} و حالت پیش‌فرض هوشمند روی \en{/search}؛
-  \item وابستگی اختیاری به کلید سازگار با OpenAI (در محیط توسعه از GapGPT با \en{base\_url} اختصاصی استفاده شد)؛
-  \item مقاوم‌سازی: \en{timeout} سمت سرور و کلاینت، fallback محلی، دسته‌بندی غلط‌املایی؛
-  \item تست واحد برای پارس قصد و مقایسهٔ شباهت embedding محلی.
-\end{itemize}
-
-\section{برنامهٔ ادامهٔ کار (این بخش به‌مرور تکمیل می‌شود)}
-
-جدول زیر نقشه‌راه زندهٔ گزارش است. پس از انجام هر مورد، وضعیت آن از «برنامه‌ریزی‌شده» به «انجام‌شده» تغییر می‌کند و توضیح کوتاه در ستون توضیحات اضافه می‌شود.
+\subsection{ساختار مخزن}
 
 \begin{table}[ht]
 \centering
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{2.4cm}}
-\toprule
-\textbf{موضوع} & \textbf{توضیح / دستاورد} & \textbf{وضعیت} \\
-\midrule
-مدیریت کاربر و \en{OTP} & کوکی مهمان، ورود ایمیل/موبایل، ادغام پروفایل، پیامک ملی‌پیامک، رابط ورود & انجام‌شده \\
-\midrule
-فاز ۳ — ثبت‌نام/ورود & \en{register}/\en{login} مبتنی بر \en{OTP}، چرخش کوکی، ادغام هشدار پیش‌نویس & انجام‌شده \\
-\midrule
-فاز ۴ — Authorization & \en{requireAuth} روی سفارش‌ها؛ soft-gate هشدار؛ کاتالوگ/فید عمومی & انجام‌شده \\
-\midrule
-فاز ۵ — مدیریت حساب & ویرایش ترجیحات، تغییر هویت با \en{OTP}، نشست‌ها، export/حذف & انجام‌شده \\
-\midrule
-فاز ۶ — امنیت و کیفیت & محدودیت نرخ، کول‌داون \en{OTP}، لاگ ساختاریافته، تست ادغام مهمان & انجام‌شده \\
-\midrule
-پروفایل کامل و خرید & فیلدهای آدرس/نام؛ الزام موبایل؛ قفل تسویه تا کامل‌شدن پروفایل & انجام‌شده \\
-\midrule
-فروشگاه (\en{UI}) & مرور، \en{PDP}، سبد محلی، فیلتر دسته، اولویت موجودی خودی & انجام‌شده \\
-\midrule
-کاتالوگ واقعی & حدود ۱۴۴ کالا اپل/سامسونگ/شیائومی با دسته‌بندی بازار & انجام‌شده \\
-\midrule
-جست‌وجوی معنایی / \en{RAG} & Intent + embedding + فیلتر قیمت/دسته + پاسخ توضیحی؛ بدون Docker در مقیاس فعلی & انجام‌شده \\
-\midrule
-پنل ادمین & ورود یوزرنیم/پسورد؛ افزودن/ویرایش/حذف کالا؛ بازسازی وکتور & انجام‌شده \\
-\midrule
-خزش منابع بیرونی & اتصال به منابع قیمت و نرمال‌سازی داده & برنامه‌ریزی‌شده \\
-\midrule
-وکتور در مقیاس بالا & مهاجرت به \en{pgvector}/\en{Qdrant} و در صورت نیاز \en{Docker Compose} & برنامه‌ریزی‌شده \\
-\midrule
-پیشنهاد شخصی‌سازی‌شده & موتور پیشنهاد بر اساس پروفایل رفتاری داخل سایت & برنامه‌ریزی‌شده \\
-\midrule
-ایمیل تولیدی & جایگزینی استاب کنسول با سرویس ایمیل واقعی برای \en{OTP} & برنامه‌ریزی‌شده \\
-\bottomrule
-\end{tabularx}
+\caption{ساختار کلی مخزن پویا کلود}
+\label{tab:repo}
+\begin{tabular}{|c|c|}
+\hline
+\textbf{پوشه} & \textbf{نقش} \\
+\hline
+\en{backend/} & \en{API}، \en{Prisma}، سرویس‌های \en{OTP}، \en{RAG}، پیشنهاد، ادمین \\
+\hline
+\en{frontend/} & \en{Next.js}، صفحات خانه، فروشگاه، سبد، سفارش، حساب، ادمین \\
+\hline
+\en{docs/} & مستندات مهندسی نرم‌افزار و گزارش کارآموزی \\
+\hline
+\end{tabular}
 \end{table}
 
-\noindent
-\textbf{یادداشت به‌روزرسانی (۱۲ مرداد ۱۴۰۵ — نسخهٔ ۰٫۵):} علاوه بر تکمیل فروشگاه، کاتالوگ واقعی، پنل ادمین و اتصال اختیاری به سرویس embedding/LLM، یک فصل مستقل برای شرح گام‌به‌گام pipeline جست‌وجوی هوشمند (از پرامپت فارسی تا بازیابی برداری و پاسخ \en{RAG}) به گزارش افزوده شد. همچنین مقاوم‌سازی در برابر کندی سرویس بیرونی (\en{timeout} و fallback) مستند گردید.
+\subsection{جریان درخواست و هویت}
 
-\section{جمع‌بندی}
+در هر درخواست HTTP، ابتدا میدلور \en{guestSession} کوکی مهمان \enp{pc\_sid} را تضمین می‌کند و ردیف \en{DigitalProfile} مربوطه را می‌سازد. اگر توکن \en{JWT} معتبر \enp{pc\_token} وجود داشته باشد، کاربر به درخواست متصل می‌شود. پس از تأیید \en{OTP}، پروفایل و رویدادهای مهمان به کاربر ادغام می‌شوند.
 
-تا این نقطه، پویا کلود از لایهٔ هویت و امنیت تا یک \textbf{فروشگاه هوشمند قابل‌استفاده} پیش رفته است. کاربر می‌تواند با جملهٔ طبیعی فارسی جست‌وجو کند؛ سامانه قصد او را استخراج می‌کند، نزدیک‌ترین کالاها را با شباهت برداری می‌یابد، قواعد تجاری را اعمال می‌کند و نتیجه را همراه توضیح کوتاه برمی‌گرداند. ادمین نیز کاتالوگ را از پنل جداگانه مدیریت می‌کند. زیرساخت فعلی برای مقیاس دمو کافی است و مسیر ارتقا به وکتور‌دیتابیس مستقل و خزش قیمت بیرونی مشخص مانده است.
+برای جلوگیری از مشکل \en{cross-origin} بین \en{localhost} و \en{127.0.0.1}، درخواست‌های مرورگر از همان مبدأ \enp{same-origin} به \en{/api/*} می‌روند و \en{Next.js} آن‌ها را به بک‌اند پروکسی می‌کند تا کوکی‌های \en{HttpOnly} حفظ شوند.
 
-\vspace{1.2em}
-\begin{center}
-{\color{Line}\rule{0.45\textwidth}{0.6pt}}\\[0.7em]
-{\small\color{Muted}پایان نسخهٔ ۰٫۵ گزارش کارآموزی}
-\end{center}
+\section{مدل دادهٔ اصلی}
+
+مهم‌ترین موجودیت‌های \en{Prisma} عبارت‌اند از:
+\begin{itemize}
+  \item \en{User}: هویت، پروفایل (نام، آدرس، موبایل)، ترجیحات؛
+  \item \en{DigitalProfile}: پروفایل مهمان و امتیازهای علاقه‌مندی؛
+  \item \en{OtpChallenge}: چالش‌های \en{OTP} هش‌شده با انقضا؛
+  \item \en{BehaviorEvent}: رویدادهای رفتاری \enp{smart\_search}، \enp{product\_viewed}، \enp{order\_placed} و مشابه؛
+  \item \en{Product}: کاتالوگ با فیلدهای \en{embedding} برای جست‌وجوی برداری؛
+  \item \en{Order}: سفارش با وضعیت \en{pending}، \en{confirmed}، \en{fulfilled}، \en{cancelled}؛
+  \item \en{Admin}: حساب جدا برای پنل مدیریت.
+\end{itemize}
+
+\section{محیط توسعه و ابزارها}
+
+توسعهٔ محلی با دو سرویس جدا انجام می‌شود: بک‌اند روی پورت ۴۰۰۰ و فرانت‌اند \en{Next.js} روی پورت ۳۰۰۰. کنترل نسخه با \en{Git} و مخزن گیت‌هاب انجام شده است. برای پیامک \en{OTP} از سرویس \textbf{ملی‌پیامک} \enp{Melipayamak} استفاده می‌شود. تست خودکار بخشی از منطق احراز هویت و ادغام مهمان با \en{node --test} پوشش داده شده است.
+
+% ===================== فصل سوم =====================
+\chapternamed{فصل سوم}{فناوری‌های فراگرفته‌شده}
+
+\section{بک‌اند با Node.js و Express}
+
+بک‌اند با \en{Express 5} و ماژول‌های \en{ESM} پیاده‌سازی شده است. مسیرها به‌صورت \en{Router} جدا — \en{auth}، \en{catalog}، \en{home}، \en{orders}، \en{admin} — سازمان‌دهی شده‌اند. اعتبارسنجی ورودی با \en{Zod}، محدودیت نرخ روی مسیرهای \en{OTP}، و مدیریت خطای متمرکز از الگوهای به‌کاررفته هستند.
+
+\section{Prisma و SQLite}
+
+\en{Prisma} به‌عنوان \en{ORM} انتخاب شد تا مدل داده، مهاجرت و کوئری‌ها type-safe باشند. در فاز توسعه از \en{SQLite} استفاده می‌شود که برای دمو و حدود ۱۵۰ کالا کافی است. برای مقیاس‌پذیری جست‌وجوی برداری، لایهٔ \en{vectorStore} با \en{Qdrant} (\en{ANN}/\en{HNSW}) پیاده شد؛ متادیتای کالا در \en{SQLite} می‌ماند و بردارها در \en{Qdrant} همگام می‌شوند. متغیر \en{VECTOR\_STORE=sqlite|qdrant} حالت را انتخاب می‌کند.
+
+\section{احراز هویت \en{OTP} و کوکی}
+
+\subsection{جریان ورود}
+
+جریان احراز هویت مطابق تصمیم فاز ۰ است:
+\begin{enumerate}
+  \item کاربر ایمیل \textbf{یا} موبایل وارد می‌کند؛
+  \item کد ۶ رقمی تولید، هش و ذخیره می‌شود؛ پیامک از ملی‌پیامک ارسال می‌گردد؛
+  \item پس از تأیید، کاربر ساخته/یافت می‌شود، \en{JWT} در کوکی \en{HttpOnly} قرار می‌گیرد؛
+  \item پروفایل مهمان ادغام و کوکی مهمان چرخش می‌خورد.
+\end{enumerate}
+
+\subsection{ادغام نشست مهمان}
+
+یکی از باگ‌های مهم شناسایی‌شده، نقض محدودیت \en{UNIQUE} روی \en{sessionId} هنگام ادغام مهمان بود که باعث می‌شد پس از ورود موفق، تلاش مجدد با «کد فعال نیست» مواجه شود. با اصلاح ترتیب به‌روزرسانی در تراکنش \en{Prisma} و مصرف \en{OTP} فقط پس از موفقیت کامل، این مشکل رفع شد.
+
+\section{فرانت‌اند Next.js}
+
+فرانت‌اند با \en{Next.js} \enp{App Router} و رابط تیره، راست‌به‌چپ و تایپوگرافی فارسی ساخته شده است. صفحات اصلی: \en{/} (خانه)، \en{/shop} (فروشگاه)، \en{/product/[slug]} (جزئیات کالا)، \en{/cart}، \en{/orders}، \en{/auth}، \en{/account}، \en{/admin}.
+
+کامپوننت‌های مشترک \en{ShopHeader} و \en{ProductCard} یکپارچگی ظاهر را حفظ می‌کنند. سبد خرید در \en{localStorage} نگه‌داری می‌شود؛ تاریخچهٔ جست‌وجو، بازدید، سبد و دسته نیز برای شخصی‌سازی خانه در \en{localStorage} ذخیره می‌گردد.
+
+\section{جست‌وجوی هوشمند \enp{RAG} و وکتور}
+
+جست‌وجوی هوشمند مسیر \en{GET /api/catalog/smart-search} را طی می‌کند.
+
+\subsection{درک قصد و تبدیل به بردار}
+
+ابتدا دسته، برند، محدودیت قیمت و کلیدواژه از جملهٔ فارسی استخراج می‌شود (قواعد محلی به‌همراه شباهت برداری). سپس پرس‌وجو با مدل embedding به بردار عددی تبدیل می‌گردد.
+
+\subsection{بازیابی و رتبه‌بندی}
+
+بردار کوئری با embedding کالاها به‌روش شباهت کسینوسی مقایسه می‌شود؛ در حالت \en{Qdrant} بازیابی تقریبی نزدیک‌ترین همسایه‌ها (\en{ANN}) انجام و سپس کالا از \en{SQLite} هیدراته می‌شود. سپس قواعد تجاری اعمال می‌گردد: اولویت موجودی خودی، تطبیق دسته و قیمت، و تولید پاسخ توضیحی فارسی. برای هر کالا سند متنی غنی (عنوان، توضیح، برند، دسته، مترادف‌ها) ساخته و به بردار تبدیل می‌شود. همگام‌سازی با \en{npm run vectors:sync} یا \en{POST /api/admin/vectors/sync} انجام می‌شود.
+
+\section{Embedding عصبی محلی}
+
+برای حذف وابستگی به سهمیهٔ API ابری، از \en{@huggingface/transformers} و مدل \en{Xenova/multilingual-e5-small} استفاده شد. مدل با پیشوند \en{query:} / \en{passage:} روی \en{CPU} (کوانتیزهٔ \en{q8}) اجرا می‌شود. اولویت در \en{embeddingService.js}: عصبی محلی $\rightarrow$ fallback هش. برچسب روش در رابط: \en{rag+local-neural}.
+
+\section{موتور پیشنهاد شخصی‌سازی‌شده}
+
+\subsection{جمع‌آوری سیگنال}
+
+صفحهٔ خانه از \en{POST /api/home} با payload ساختاریافته \enp{signals} استفاده می‌کند:
+\begin{itemize}
+  \item \en{searches}: همهٔ جست‌وجوهای اخیر با زمان، دسته، برند و محصولات نتیجه؛
+  \item \en{views}: بازدید محصول با عنوان برای شباهت معنایی؛
+  \item \en{cartAdds}: افزودن به سبد؛
+  \item \en{categories}: فیلتر دسته در فروشگاه.
+\end{itemize}
+
+\subsection{امتیازدهی و سکشن‌های خروجی}
+
+موتور \en{recommendations.js} برای هر سیگنال وزن زمانی (نیمه‌عمر $\approx$ ۳۶ ساعت) محاسبه می‌کند و سکشن‌های «پیشنهاد شخصی» \enp{round-robin} بین جست‌وجوها، «مرتبط با هر جست‌وجو»، دسته، برند و «ادامهٔ بازدیدها» می‌سازد.
+
+% ===================== فصل چهارم =====================
+\chapternamed{فصل چهارم}{فعالیت‌ها و تجربیات}
+
+\section{فاز ۰ و ۱: زیرساخت و هویت کاربر}
+
+در این فاز، اسکلت \en{Express}، مدل‌های \en{Prisma}، کوکی مهمان \enp{pc\_sid}، \en{JWT} \enp{pc\_token} و جریان \en{OTP} پیاده‌سازی شد. ارسال پیامک از طریق \en{REST} ملی‌پیامک (بدون وابستگی به بستهٔ ناپایدار نود) انجام گرفت. صفحهٔ \en{/auth} با انتخاب موبایل/ایمیل و مرحلهٔ کد ساخته شد.
+
+تصمیم‌های فاز ۰ — یک کانال هویت، ادغام مهمان، کوکی \en{HttpOnly} — مستند و در کد قفل شدند.
+
+\section{فاز ۲ و ۳: حساب کاربری و امنیت}
+
+قابلیت‌های \en{/account} اضافه شد: ویرایش ترجیحات، تغییر ایمیل/موبایل با \en{OTP} مجدد، مدیریت نشست‌ها \enp{jti}، خروجی داده و حذف حساب. محدودیت نرخ، سقف تلاش \en{OTP}، و تست خودکار ادغام مهمان اعمال شد.
+
+فیلدهای پروفایل (نام، آدرس، کدپستی) و الزام موبایل برای تکمیل پروفایل قبل از تسویهٔ سبد اضافه گردید.
+
+\section{فاز ۴: فروشگاه و کاتالوگ}
+
+صفحهٔ فروشگاه با مرور کالا، جست‌وجوی هوشمند، فیلتر دسته و نمایش تعداد کالا در هر دسته ساخته شد. صفحهٔ جزئیات کالا \enp{PDP} شامل تصویر، برند، قیمت، موجودی و هشدار قیمت پیش‌نویس است.
+
+کاتالوگ نمونه با حدود \textbf{۱۴۴ کالای واقعی‌مانند} از اپل، سامسونگ و شیائومی (شامل ردمی و پوکو) جایگزین دادهٔ اولیه شد. سبد محلی و اولویت نمایش: خودیِ موجود $\rightarrow$ خودیِ ناموجود $\rightarrow$ بیرونی.
+
+\section{فاز ۵: جست‌وجوی RAG و پنل ادمین}
+
+pipeline کامل \en{RAG} \enp{intent + retrieval} و پاسخ فارسی پیاده و مستند شد. پنل \en{/admin} با ورود جدا \enp{scrypt} به‌همراه \en{JWT} مجزا و \en{CRUD} کالا اضافه شد؛ پس از هر تغییر کالا، embedding همان محصول به‌روز می‌شود.
+
+در ادامه، embedding به مدل عصبی محلی \en{E5} مهاجرت یافت و ۱۴۴ کالا بازایندکس شدند تا جست‌وجو بدون API ابری پایدار بماند. سپس لایهٔ \en{Qdrant} با \en{docker compose}، سرویس \en{vectorStore.js}، همگام‌سازی \en{vectors:sync} و fallback به بردارهای \en{SQLite} اضافه شد.
+
+\section{فاز ۶: خانهٔ شخصی‌سازی‌شده}
+
+مشکل اولیه: صفحهٔ خانه فقط اولین جست‌وجو را منعکس می‌کرد. راه‌حل:
+\begin{itemize}
+  \item ماژول \en{recentSearches.ts} برای ذخیرهٔ کامل سیگنال در مرورگر؛
+  \item \en{POST /api/home} با payload \en{signals}؛
+  \item موتور امتیازدهی چندلایه با decay زمانی و round-robin؛
+  \item رویداد \en{pc-affinity-changed} برای رفرش خودکار خانه.
+\end{itemize}
+
+\section{فاز ۷: سفارش و پیگیری}
+
+مدل \en{Order} و مسیرهای \en{POST/GET /api/orders} پیاده شد. صفحات \en{/orders} و \en{/orders/:id} با تایم‌لاین وضعیت (در انتظار $\rightarrow$ تأیید $\rightarrow$ تکمیل) ساخته شد. تب سفارش در پنل ادمین برای تغییر وضعیت اضافه گردید.
+
+\section{فاز ۸: رفع باگ‌های یکپارچگی}
+
+دو باگ مهم رفع شد:
+\begin{enumerate}
+  \item \textbf{هدر ورود}: کوکی احراز هویت به‌خاطر درخواست cross-origin به \en{:4000} ارسال نمی‌شد $\rightarrow$ پروکسی \en{Next.js} و \en{same-origin API}؛
+  \item \textbf{OTP پس از ورود}: \en{UNIQUE sessionId} در ادغام مهمان $\rightarrow$ ترتیب صحیح تراکنش و \en{pc-auth-changed} در هدر.
+\end{enumerate}
+
+% ===================== فصل پنجم =====================
+\chapternamed{فصل پنجم}{جمع‌بندی و نتیجه‌گیری}
+
+\section{دستاوردهای فنی}
+
+دورهٔ کارآموزی روی پویا کلود منجر به ساخت یک \textbf{بازارگاه هوشمند قابل‌استفاده} شد. مهم‌ترین دستاوردها:
+\begin{itemize}
+  \item احراز هویت \en{OTP} با ادغام مهمان و امنیت عملیاتی؛
+  \item جست‌وجوی جمله‌ای فارسی با \en{Hybrid RAG} و embedding عصبی محلی؛
+  \item موتور پیشنهاد چندلایه در خانه بر اساس تاریخچهٔ کامل رفتار؛
+  \item چرخهٔ سفارش از سبد تا پیگیری و مدیریت ادمین؛
+  \item پنل \en{CRUD} کالا با همگام‌سازی embedding.
+\end{itemize}
+
+\section{دستاوردهای شخصی}
+
+فراتر از مهارت فنی، آشنایی با دیباگ مشکلات واقعی (کوکی، تراکنش پایگاه داده، \en{timeout API})، مستندسازی تصمیم‌ها و نگهداری گزارش هم‌راستا با کد از درس‌های این دوره بود.
+
+\section{چالش‌ها}
+
+\begin{itemize}
+  \item پیچیدگی شخصی‌سازی: تعادل بین «همهٔ جست‌وجوها» و محدودیت تعداد کارت در صفحه؛
+  \item اجرای مدل \en{E5} روی \en{CPU}: تأخیر اولین بار دانلود مدل؛
+  \item تفاوت \en{localhost} و \en{127.0.0.1} در رفتار کوکی مرورگر؛
+  \item ادغام مهمان در \en{SQLite} با محدودیت \en{UNIQUE} درون تراکنش.
+\end{itemize}
+
+\section{پیشنهادها و ادامهٔ کار}
+
+\begin{itemize}
+  \item مهاجرت کامل کاتالوگ به \en{PostgreSQL} (در صورت نیاز عملیاتی؛ جست‌وجوی برداری با \en{Qdrant} انجام شده است)؛
+  \item خزش و نرمال‌سازی قیمت از منابع بیرونی؛
+  \item سرویس ایمیل تولیدی برای \en{OTP} ایمیل؛
+  \item تست end-to-end خودکار برای جریان خرید و شخصی‌سازی.
+\end{itemize}
+
+به‌طور کلی، پویا کلود از ایدهٔ «بازارگاه ترکیبی» به نمونهٔ عملیاتی با جست‌وجوی هوشمند و شخصی‌سازی رسیده و بستر مناسبی برای توسعهٔ بعدی فراهم کرده است.
+
+\chapterlike{مراجع و منابع}
+\phantomsection
+\addcontentsline{toc}{part}{مراجع و منابع}
+\begin{latin}
+\begin{enumerate}[leftmargin=*,label={[\arabic*]},itemsep=0.6em]
+\item N. Yadegari, ``Pouya Cloud Repository,'' GitHub. [Online]. Available: \url{https://github.com/NYadegari/Pouya-Cloud}. [Accessed: Aug. 2026].
+\item Hugging Face, ``Transformers.js Documentation.'' [Online]. Available: \url{https://huggingface.co/docs/transformers.js}. [Accessed: Aug. 2026].
+\item Microsoft, ``E5 Text Embeddings.'' [Online]. Available: \url{https://huggingface.co/intfloat/multilingual-e5-small}. [Accessed: Aug. 2026].
+\item Prisma, ``Prisma ORM Documentation.'' [Online]. Available: \url{https://www.prisma.io/docs}. [Accessed: Aug. 2026].
+\item Vercel, ``Next.js Documentation.'' [Online]. Available: \url{https://nextjs.org/docs}. [Accessed: Aug. 2026].
+\item Express.js, ``Express Web Framework.'' [Online]. Available: \url{https://expressjs.com/}. [Accessed: Aug. 2026].
+\end{enumerate}
+\end{latin}
 
 \end{document}

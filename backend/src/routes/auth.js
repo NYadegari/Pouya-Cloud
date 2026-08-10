@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   requestOtp,
   verifyOtpCode,
+  consumeOtp,
   normalizeEmail,
   normalizePhone,
 } from "../services/otp.js";
@@ -85,6 +86,7 @@ router.post("/otp/verify", otpLimiter, async (req, res, next) => {
       guestSessionId: req.guestSessionId,
       mode,
     });
+    await consumeOtp(verified.challengeId);
 
     res.json({
       ok: true,
@@ -115,7 +117,7 @@ router.post("/register", otpLimiter, async (req, res, next) => {
         : await prisma.user.findUnique({ where: { phone: destination } });
 
     if (existing) {
-      const err = new Error("Account already exists — use login");
+      const err = new Error("این حساب از قبل وجود دارد — وارد شوید");
       err.status = 409;
       throw err;
     }
@@ -129,6 +131,7 @@ router.post("/register", otpLimiter, async (req, res, next) => {
       guestSessionId: req.guestSessionId,
       mode: "register",
     });
+    await consumeOtp(verified.challengeId);
 
     res.status(201).json({
       ok: true,
@@ -159,12 +162,12 @@ router.post("/login", otpLimiter, async (req, res, next) => {
         : await prisma.user.findUnique({ where: { phone: destination } });
 
     if (!user) {
-      const err = new Error("No account found — use register");
+      const err = new Error("حسابی پیدا نشد — ابتدا ثبت‌نام کنید");
       err.status = 404;
       throw err;
     }
 
-    await verifyOtpCode(body);
+    const verified = await verifyOtpCode(body);
     const { guestSessionId, profile } = await establishAuthSession({
       res,
       req,
@@ -172,6 +175,7 @@ router.post("/login", otpLimiter, async (req, res, next) => {
       guestSessionId: req.guestSessionId,
       mode: "login",
     });
+    await consumeOtp(verified.challengeId);
 
     res.json({
       ok: true,

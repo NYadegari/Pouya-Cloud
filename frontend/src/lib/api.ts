@@ -1,4 +1,17 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+/**
+ * Browser: always same-origin `/api/...` so auth cookies stick
+ * (Next.js rewrite → backend). Never call :4000 from the browser in local/dev —
+ * localhost vs 127.0.0.1 is cross-site and SameSite=Lax cookies are dropped.
+ * Server-side / scripts may still use NEXT_PUBLIC_API_URL or localhost:4000.
+ */
+function apiBase() {
+  if (typeof window !== "undefined") return "";
+  return (
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.API_PROXY_TARGET ||
+    "http://127.0.0.1:4000"
+  );
+}
 
 async function request(path, options = {}) {
   const timeoutMs = options.timeoutMs ?? 45000;
@@ -6,7 +19,7 @@ async function request(path, options = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const { timeoutMs: _t, ...fetchOpts } = options;
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await fetch(`${apiBase()}${path}`, {
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
@@ -131,6 +144,12 @@ export const api = {
     ).toString();
     return request(`/api/home${q ? `?${q}` : ""}`);
   },
+  /** Rich personalization — sends full search/view/cart history */
+  homeFeed: (body = {}) =>
+    request("/api/home", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 
   createOrder: (body) =>
     request("/api/orders", { method: "POST", body: JSON.stringify(body) }),
