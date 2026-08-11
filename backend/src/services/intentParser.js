@@ -3,7 +3,7 @@ import { normalize } from "./localEmbedder.js";
 
 const CATEGORY_ALIASES = [
   { key: "laptops", words: ["لپتاپ", "لپ تاپ", "لپ‌تاپ", "نوت بوک", "نوت‌بوک", "notebook", "laptop", "اولترابوک", "مک‌بوک", "مک بوک", "macbook", "مکبوک"] },
-  { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco", "شیائومی", "xiaomi"] },
+  { key: "phones", words: ["موبایل", "گوشی", "تلفن همراه", "smartphone", "phone", "آیفون", "ایفون", "iphone", "گلکسی", "galaxy", "ردمی", "redmi", "پوکو", "poco", "شیائومی", "xiaomi"] },
   { key: "tablets", words: ["تبلت", "آیپد", "ایپد", "ipad", "تب سامسونگ", "galaxy tab", "پد"] },
   { key: "audio", words: ["هدفون", "ایرفون", "اسپیکر", "میکروفون", "ساندبار", "هدست", "صوتی", "ایرپاد", "ایرپادز", "airpods", "بادز", "buds", "هندزفری", "نویزکنسلینگ", "نویز کنسلینگ"] },
   { key: "wearables", words: ["ساعت هوشمند", "اسمارت واچ", "بند تناسب", "پوشیدنی", "فیتنس", "اپل واچ", "apple watch", "گلکسی واچ"] },
@@ -104,7 +104,33 @@ function scalePrice(num, unit, fullQuery) {
   return Math.round(num);
 }
 
+/** Strong product-line cues beat fuzzy semantic category guesses. */
+const PRODUCT_FAMILIES = [
+  { re: /\biphone\b|ایفون|آیفون|ايفون|آيفون/, category: "phones", brand: "Apple" },
+  { re: /\bipad\b|آیپد|ایپد|ايباد/, category: "tablets", brand: "Apple" },
+  { re: /\bmacbook\b|مک\s*بوک|مکبوک/, category: "laptops", brand: "Apple" },
+  { re: /\bairpods?\b|ایرپادز?|ايرپاد/, category: "audio", brand: "Apple" },
+  { re: /گلکسی\s*تب|galaxy\s*tab/, category: "tablets", brand: "Samsung" },
+  { re: /گلکسی\s*(s|a|z|note|ultra)|galaxy\s*(s|a|z|note|ultra)/i, category: "phones", brand: "Samsung" },
+  { re: /گلکسی\s*واچ|galaxy\s*watch/, category: "wearables", brand: "Samsung" },
+  { re: /گلکسی\s*بادز|galaxy\s*buds/, category: "audio", brand: "Samsung" },
+  { re: /\bredmi\b|ردمی/, category: "phones", brand: "Xiaomi" },
+  { re: /\bpoco\b|پوکو/, category: "phones", brand: "Xiaomi" },
+];
+
+export function extractProductFamily(rawQuery) {
+  const q = normalize(rawQuery);
+  for (const row of PRODUCT_FAMILIES) {
+    if (row.re.test(q) || row.re.test(String(rawQuery || ""))) {
+      return { category: row.category, brand: row.brand };
+    }
+  }
+  return null;
+}
+
 export function extractCategory(rawQuery) {
+  const family = extractProductFamily(rawQuery);
+  if (family?.category) return family.category;
   const q = normalize(rawQuery);
   let best = null;
   let bestScore = 0;
@@ -122,12 +148,14 @@ export function extractCategory(rawQuery) {
 }
 
 const BRAND_ALIASES = [
-  { brand: "Apple", words: ["اپل", "apple", "آیفون", "iphone", "مک‌بوک", "مک بوک", "مکبوک", "macbook", "ایرپاد", "ایرپادز", "airpods", "آیپد", "ایپد", "ipad", "اپل واچ", "مک"] },
+  { brand: "Apple", words: ["اپل", "apple", "آیفون", "ایفون", "iphone", "مک‌بوک", "مک بوک", "مکبوک", "macbook", "ایرپاد", "ایرپادز", "airpods", "آیپد", "ایپد", "ipad", "اپل واچ", "مک"] },
   { brand: "Samsung", words: ["سامسونگ", "samsung", "گلکسی", "galaxy", "بادز"] },
   { brand: "Xiaomi", words: ["شیائومی", "xiaomi", "ردمی", "redmi", "پوکو", "poco"] },
 ];
 
 export function extractBrand(rawQuery) {
+  const family = extractProductFamily(rawQuery);
+  if (family?.brand) return family.brand;
   const q = normalize(rawQuery);
   let best = null;
   let bestScore = 0;
@@ -162,13 +190,16 @@ export function extractKeywords(rawQuery) {
  */
 export function parseIntentLocal(rawQuery, uiCategory = null) {
   const { maxPrice, minPrice } = extractPriceConstraints(rawQuery);
-  const category = uiCategory || extractCategory(rawQuery);
+  const family = extractProductFamily(rawQuery);
+  const category = uiCategory || family?.category || extractCategory(rawQuery);
+  const brand = family?.brand || extractBrand(rawQuery);
   const keywords = extractKeywords(rawQuery);
   const label = CATEGORY_META.find((c) => c.key === category)?.labelFa;
 
   const rewrittenParts = [
     ...keywords,
     label || "",
+    brand || "",
     maxPrice != null ? `قیمت حداکثر ${maxPrice}` : "",
     minPrice != null ? `قیمت حداقل ${minPrice}` : "",
   ].filter(Boolean);
@@ -195,6 +226,8 @@ export function parseIntentLocal(rawQuery, uiCategory = null) {
   return {
     rawQuery,
     category: category || null,
+    brand: brand || null,
+    categorySource: category ? (uiCategory ? "ui" : "rules") : null,
     maxPrice,
     minPrice,
     keywords,

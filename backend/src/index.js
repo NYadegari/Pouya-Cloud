@@ -47,7 +47,11 @@ app.use(cookieParser());
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "pouya-cloud-api" });
+  res.json({
+    ok: true,
+    service: "pouya-cloud-api",
+    databases: ["users", "catalog", "external", "orders"],
+  });
 });
 
 app.use(guestSession);
@@ -95,7 +99,9 @@ async function boot() {
   try {
     const admin = await ensureAdminSeed();
     if (admin.seeded) {
-      console.log(`Admin seed: created user «${admin.username}»`);
+      console.log(
+        `Staff seed: created ${admin.created?.join(", ") || admin.username}`
+      );
     }
   } catch (err) {
     console.error("Admin seed failed:", err.message);

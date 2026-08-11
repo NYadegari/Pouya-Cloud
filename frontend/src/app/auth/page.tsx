@@ -68,7 +68,7 @@ function AuthForm() {
         mode === "signup" ? await api.register(body) : await api.login(body);
       await api.track("otp_verified", { isNew: res.isNew, mode: res.mode });
       window.dispatchEvent(new Event("pc-auth-changed"));
-      const next = searchParams.get("next") || "/";
+      const next = searchParams.get("next") || "/shop";
       router.push(next);
       router.refresh();
     } catch (err) {
@@ -103,7 +103,7 @@ function AuthForm() {
           }}
         />
         <div className="relative animate-in">
-          <a href="/" className="inline-flex items-center gap-3">
+          <a href="/shop" className="inline-flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-ink">
               P
             </span>
@@ -128,14 +128,14 @@ function AuthForm() {
       <main className="relative flex flex-1 items-center justify-center px-5 py-12 sm:px-8">
         <div className="w-full max-w-[420px] animate-in">
           <div className="mb-8 flex items-center justify-between lg:hidden">
-            <a href="/" className="inline-flex items-center gap-2.5">
+            <a href="/shop" className="inline-flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
                 P
               </span>
               <span className="font-display text-base font-semibold">Pouya Cloud</span>
             </a>
-            <a href="/" className="text-sm text-mute hover:text-white">
-              فروشگاه
+            <a href="/shop" className="text-sm text-mute hover:text-white">
+              ادامه بدون حساب
             </a>
           </div>
 
@@ -263,7 +263,10 @@ function AuthForm() {
           </div>
 
           <p className="mt-6 text-center text-xs text-mute">
-            با ادامه، شرایط استفاده پویا کلود را می‌پذیرید.
+            ورود فقط برای ثبت سفارش لازم است.{" "}
+            <a href="/shop" className="text-accent hover:underline">
+              ادامه در فروشگاه بدون حساب
+            </a>
           </p>
         </div>
       </main>

@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/orders"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("ORDERS_DATABASE_URL")
+}
+
+/// Checkout orders. userId → users.User.id (no FK). product ids live in items JSON.
+model Order {
+  id        String   @id @default(cuid())
+  userId    String
+  status    String   @default("pending")
+  total     Int      @default(0)
+  currency  String   @default("IRT")
+  items     String   @default("[]")
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model CustomOrderRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String
+  constraints String   @default("{}")
+  status      String   @default("submitted")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}

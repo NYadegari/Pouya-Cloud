@@ -414,6 +414,8 @@ router.get("/export", requireAuth, async (req, res, next) => {
 router.delete("/", requireAuth, async (req, res, next) => {
   try {
     const userId = req.user.id;
+    await prisma.order.deleteMany({ where: { userId } });
+    await prisma.customOrderRequest.deleteMany({ where: { userId } });
     await prisma.user.delete({ where: { id: userId } });
     clearAuthCookie(res);
     logAuth("account_deleted", { userId });

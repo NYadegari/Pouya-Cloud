@@ -224,33 +224,95 @@ function buildRealCatalog() {
   });
 }
 
+function asExternalOffer(p) {
+  return {
+    source: "seed",
+    externalId: p.slug,
+    slug: p.slug,
+    title: p.title,
+    subtitle: p.subtitle || "",
+    description: p.description || "",
+    price: p.price,
+    currency: p.currency || "IRT",
+    inStock: p.inStock !== false,
+    imageUrl: p.imageUrl || null,
+    images: p.images || "[]",
+    category: p.category || null,
+    brand: p.brand || null,
+  };
+}
+
+/** Move catalog rows flagged source=external into the external offers DB. */
+async function relocateExternalCatalogRows() {
+  const rows = await prisma.product.findMany({
+    where: { source: "external" },
+  });
+  for (const p of rows) {
+    const data = asExternalOffer(p);
+    const existing = data.slug
+      ? await prisma.externalOffer.findUnique({ where: { slug: data.slug } })
+      : null;
+    if (existing) {
+      await prisma.externalOffer.update({
+        where: { id: existing.id },
+        data: { title: data.title, price: data.price },
+      });
+    } else {
+      await prisma.externalOffer.create({ data });
+    }
+    await prisma.product.delete({ where: { id: p.id } });
+  }
+  return rows.length;
+}
+
 /**
  * Wipe + insert real brand catalog when Apple/Samsung/Xiaomi mix is missing.
+ * Owned SKUs → catalog DB. Demo marketplace rows → external DB.
  */
 export async function ensureCatalogSeed() {
   const data = buildRealCatalog();
+  const internal = data.filter((p) => p.source !== "external");
+  const external = data.filter((p) => p.source === "external");
+
   const appleCount = await prisma.product.count({ where: { brand: "Apple" } });
   const samsungCount = await prisma.product.count({
     where: { brand: "Samsung" },
   });
   const xiaomiCount = await prisma.product.count({ where: { brand: "Xiaomi" } });
   const total = await prisma.product.count();
+  const offerCount = await prisma.externalOffer.count();
 
   const looksLikeRealBrands =
     appleCount >= 15 && samsungCount >= 15 && xiaomiCount >= 15;
 
-  if (looksLikeRealBrands && total >= data.length) {
+  // Never wipe a catalog that already looks like the real brand mix,
+  // even if a few SKUs are missing after a DB split.
+  if (looksLikeRealBrands || total >= internal.length) {
+    const moved = await relocateExternalCatalogRows();
     const { ensureProductPdpFields } = await import("./productDetail.js");
     const enrich = await ensureProductPdpFields(prisma);
     return {
       seeded: false,
-      count: total,
+      count: await prisma.product.count(),
       version: SEED_VERSION,
       pdpEnriched: enrich.updated,
+      relocatedExternal: moved,
     };
   }
 
   await prisma.product.deleteMany();
-  await prisma.product.createMany({ data });
-  return { seeded: true, count: data.length, version: SEED_VERSION };
+  await prisma.product.createMany({
+    data: internal.map((p) => ({ ...p, source: "owned" })),
+  });
+  if (offerCount === 0 && external.length) {
+    await prisma.externalOffer.createMany({
+      data: external.map(asExternalOffer),
+    });
+  }
+  return {
+    seeded: true,
+    count: internal.length,
+    external: offerCount === 0 ? external.length : offerCount,
+    version: SEED_VERSION,
+  };
 }

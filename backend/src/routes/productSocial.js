@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
+import { withUsers, hydrateQuestions } from "../db/hydrate.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -85,12 +86,13 @@ router.get("/products/:idOrSlug/reviews", async (req, res, next) => {
       throw err;
     }
     const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const reviews = await prisma.productReview.findMany({
-      where: { productId: product.id },
-      include: { user: true },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-    });
+    const reviews = await withUsers(
+      await prisma.productReview.findMany({
+        where: { productId: product.id },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      })
+    );
     res.json({
       ok: true,
       productId: product.id,
@@ -127,21 +129,25 @@ router.post(
       });
       let review;
       if (existing) {
-        review = await prisma.productReview.update({
-          where: { id: existing.id },
-          data: { rating: body.rating, body: body.body },
-          include: { user: true },
-        });
+        review = {
+          ...(await prisma.productReview.update({
+            where: { id: existing.id },
+            data: { rating: body.rating, body: body.body },
+          })),
+          user: req.user,
+        };
       } else {
-        review = await prisma.productReview.create({
-          data: {
-            productId: product.id,
-            userId: req.user.id,
-            rating: body.rating,
-            body: body.body,
-          },
-          include: { user: true },
-        });
+        review = {
+          ...(await prisma.productReview.create({
+            data: {
+              productId: product.id,
+              userId: req.user.id,
+              rating: body.rating,
+              body: body.body,
+            },
+          })),
+          user: req.user,
+        };
       }
 
       const stats = await refreshProductRating(product.id);
@@ -172,18 +178,16 @@ router.get("/products/:idOrSlug/questions", async (req, res, next) => {
       throw err;
     }
     const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const questions = await prisma.productQuestion.findMany({
-      where: { productId: product.id },
-      include: {
-        user: true,
-        answers: {
-          include: { admin: true },
-          orderBy: { createdAt: "asc" },
+    const questions = await hydrateQuestions(
+      await prisma.productQuestion.findMany({
+        where: { productId: product.id },
+        include: {
+          answers: { orderBy: { createdAt: "asc" } },
         },
-      },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-    });
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      })
+    );
     res.json({
       ok: true,
       productId: product.id,
@@ -212,17 +216,17 @@ router.post(
         })
         .parse(req.body);
 
-      const question = await prisma.productQuestion.create({
-        data: {
-          productId: product.id,
-          userId: req.user.id,
-          body: body.body,
-        },
-        include: {
-          user: true,
-          answers: { include: { admin: true } },
-        },
-      });
+      const question = {
+        ...(await prisma.productQuestion.create({
+          data: {
+            productId: product.id,
+            userId: req.user.id,
+            body: body.body,
+          },
+        })),
+        user: req.user,
+        answers: [],
+      };
 
       res.status(201).json({
         ok: true,

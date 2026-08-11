@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { ShopHeader } from "@/components/ShopHeader";
 import { ProductCard } from "@/components/ProductCard";
+import { GuestFeedStrip } from "@/components/GuestFeedStrip";
 import { recentSearches, recentAffinity } from "@/lib/recentSearches";
 import type {
   Category,
@@ -164,8 +165,8 @@ export default function ShopPage() {
             {greeting ? `سلام ${greeting}` : "کشف محصول"}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">
-            جست‌وجوی هوشمند با وکتور و RAG — جملهٔ خودمانی بنویس؛ فیلتر قیمت و دسته
-            استخراج می‌شود و نتایج مرتبط برمی‌گردد.
+            بدون ساخت حساب هم می‌توانید بگردید و به سبد اضافه کنید. ورود فقط برای
+            ثبت سفارش و پرداخت لازم است. جست‌وجوی هوشمند با وکتور و RAG کار می‌کند.
           </p>
         </section>
 
@@ -269,6 +270,8 @@ export default function ShopPage() {
             {error}
           </p>
         )}
+
+        {!query.trim() && !category && <GuestFeedStrip />}
 
         {loading ? (
           <p className="text-sm text-mute">در حال بازیابی معنایی…</p>

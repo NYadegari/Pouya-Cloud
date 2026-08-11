@@ -109,7 +109,8 @@ export default function AccountPage() {
 
   async function logout() {
     await api.logout();
-    router.push("/auth");
+    window.dispatchEvent(new Event("pc-auth-changed"));
+    router.push("/shop");
     router.refresh();
   }
 
@@ -209,7 +210,8 @@ export default function AccountPage() {
   async function revokeAll() {
     if (!confirm("از همهٔ دستگاه‌ها خارج می‌شوید؟")) return;
     await api.revokeAllSessions();
-    router.push("/auth");
+    window.dispatchEvent(new Event("pc-auth-changed"));
+    router.push("/shop");
   }
 
   async function exportData() {
@@ -228,7 +230,8 @@ export default function AccountPage() {
   async function deleteAccount() {
     if (!confirm("حساب برای همیشه حذف شود؟ این عمل برگشت‌پذیر نیست.")) return;
     await api.deleteAccount();
-    router.push("/auth");
+    window.dispatchEvent(new Event("pc-auth-changed"));
+    router.push("/shop");
   }
 
   return (
@@ -251,10 +254,17 @@ export default function AccountPage() {
         {!loading && !me?.authenticated && (
           <div className="glass animate-in rounded-[28px] p-8 text-center">
             <h1 className="text-xl font-semibold">هنوز وارد نشده‌اید</h1>
-            <p className="mt-2 text-sm text-mute">برای مدیریت حساب، وارد شوید.</p>
-            <a href="/auth" className="btn-primary mt-6 inline-block max-w-xs">
-              ورود
-            </a>
+            <p className="mt-2 text-sm text-mute">
+              فروشگاه را بدون حساب ببینید؛ ورود برای مدیریت حساب و ثبت سفارش است.
+            </p>
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <a href="/auth?next=/account" className="btn-primary inline-block max-w-xs">
+                ورود
+              </a>
+              <a href="/shop" className="text-sm text-accent hover:underline">
+                ادامه در فروشگاه
+              </a>
+            </div>
           </div>
         )}
 

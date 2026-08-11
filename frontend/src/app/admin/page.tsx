@@ -101,6 +101,8 @@ export default function AdminPanelPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [adminName, setAdminName] = useState("");
+  const [adminRoleLabel, setAdminRoleLabel] = useState("");
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryMeta[]>([]);
   const [query, setQuery] = useState("");
@@ -112,9 +114,32 @@ export default function AdminPanelPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"products" | "orders" | "social">(
-    "products"
-  );
+  const [tab, setTab] = useState<
+    "products" | "orders" | "social" | "staff"
+  >("products");
+  const [staffList, setStaffList] = useState<
+    Array<{
+      id: string;
+      username: string;
+      displayName: string;
+      role: string;
+      roleLabel: string;
+      isActive: boolean;
+      shopName?: string | null;
+      createdAt?: string;
+    }>
+  >([]);
+  const [staffRoles, setStaffRoles] = useState<
+    Array<{ key: string; labelFa: string }>
+  >([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [staffForm, setStaffForm] = useState({
+    username: "",
+    password: "",
+    displayName: "",
+    role: "seller",
+    shopName: "",
+  });
   const [orders, setOrders] = useState<
     Array<{
       id: string;
@@ -208,9 +233,23 @@ export default function AdminPanelPage() {
     (async () => {
       try {
         const me = await api.adminMe();
-        setAdminName(me.admin?.username || "admin");
-        const meta = await api.adminMeta();
-        setCategories(meta.categories || []);
+        const staff = me.admin || {};
+        setAdminName(staff.displayName || staff.username || "staff");
+        setAdminRoleLabel(staff.roleLabel || staff.role || "");
+        const perms: string[] = staff.permissions || [];
+        setPermissions(perms);
+        const defaultTab =
+          staff.defaultTab === "orders" ||
+          staff.defaultTab === "social" ||
+          staff.defaultTab === "staff" ||
+          staff.defaultTab === "products"
+            ? staff.defaultTab
+            : "products";
+        setTab(defaultTab);
+        if (perms.includes("*") || perms.includes("meta:read")) {
+          const meta = await api.adminMeta();
+          setCategories(meta.categories || []);
+        }
         setReady(true);
       } catch {
         router.replace("/admin/login");
@@ -218,9 +257,17 @@ export default function AdminPanelPage() {
     })();
   }, [router]);
 
+  const can = useCallback(
+    (permission: string) => {
+      if (permissions.includes("*")) return true;
+      return permissions.includes(permission);
+    },
+    [permissions]
+  );
+
   useEffect(() => {
-    if (ready) load();
-  }, [ready, load]);
+    if (ready && can("products:read") && tab === "products") load();
+  }, [ready, load, can, tab]);
 
   const categoryLabel = useMemo(() => {
     const map = Object.fromEntries(categories.map((c) => [c.key, c.labelFa]));
@@ -429,9 +476,37 @@ export default function AdminPanelPage() {
     }
   }, []);
 
+  const loadStaff = useCallback(async () => {
+    setStaffLoading(true);
+    setError(null);
+    try {
+      const data = await api.adminStaff();
+      setStaffList(data.staff || []);
+      setStaffRoles(data.roles || []);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "بارگذاری کارکنان ناموفق";
+      if (msg.toLowerCase().includes("admin") || msg.includes("401")) {
+        router.replace("/admin/login");
+        return;
+      }
+      setError(msg);
+    } finally {
+      setStaffLoading(false);
+    }
+  }, [router]);
+
   useEffect(() => {
     if (ready && tab === "orders") loadOrders();
   }, [ready, tab, loadOrders]);
+
+  useEffect(() => {
+    if (
+      ready &&
+      tab === "staff" &&
+      (can("staff:manage") || can("shop_staff:manage"))
+    )
+      loadStaff();
+  }, [ready, tab, loadStaff, can]);
 
   useEffect(() => {
     if (ready && tab === "social") {
@@ -521,9 +596,10 @@ export default function AdminPanelPage() {
       <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <div>
-            <p className="text-xs text-accent">پنل ادمین</p>
+            <p className="text-xs text-accent">پنل کارکنان</p>
             <p className="font-display text-sm font-semibold">
-              پنل مدیریت · {adminName}
+              {adminName}
+              {adminRoleLabel ? ` · ${adminRoleLabel}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3 text-sm">
@@ -538,40 +614,60 @@ export default function AdminPanelPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-5 py-8">
-        <div className="flex gap-2 border-b border-line/60 pb-3">
-          <button
-            type="button"
-            onClick={() => setTab("products")}
-            className={`rounded-xl px-4 py-2 text-sm ${
-              tab === "products"
-                ? "bg-accent font-semibold text-ink"
-                : "text-mute hover:text-white"
-            }`}
-          >
-            کالاها
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("orders")}
-            className={`rounded-xl px-4 py-2 text-sm ${
-              tab === "orders"
-                ? "bg-accent font-semibold text-ink"
-                : "text-mute hover:text-white"
-            }`}
-          >
-            سفارش‌ها
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("social")}
-            className={`rounded-xl px-4 py-2 text-sm ${
-              tab === "social"
-                ? "bg-accent font-semibold text-ink"
-                : "text-mute hover:text-white"
-            }`}
-          >
-            نظرات و پرسش‌ها
-          </button>
+        <div className="flex flex-wrap gap-2 border-b border-line/60 pb-3">
+          {can("products:read") && (
+            <button
+              type="button"
+              onClick={() => setTab("products")}
+              className={`rounded-xl px-4 py-2 text-sm ${
+                tab === "products"
+                  ? "bg-accent font-semibold text-ink"
+                  : "text-mute hover:text-white"
+              }`}
+            >
+              کالاها
+            </button>
+          )}
+          {can("orders:read") && (
+            <button
+              type="button"
+              onClick={() => setTab("orders")}
+              className={`rounded-xl px-4 py-2 text-sm ${
+                tab === "orders"
+                  ? "bg-accent font-semibold text-ink"
+                  : "text-mute hover:text-white"
+              }`}
+            >
+              سفارش‌ها
+            </button>
+          )}
+          {(can("qa:read") || can("reviews:read")) && (
+            <button
+              type="button"
+              onClick={() => setTab("social")}
+              className={`rounded-xl px-4 py-2 text-sm ${
+                tab === "social"
+                  ? "bg-accent font-semibold text-ink"
+                  : "text-mute hover:text-white"
+              }`}
+            >
+              نظرات و پرسش‌ها
+            </button>
+          )}
+          {(can("staff:manage") || can("shop_staff:manage")) && (
+            <button
+              type="button"
+              onClick={() => setTab("staff")}
+              className={`rounded-xl px-4 py-2 text-sm ${
+                tab === "staff"
+                  ? "bg-accent font-semibold text-ink"
+                  : "text-mute hover:text-white"
+              }`}
+            >
+              کارکنان
+              {staffList.some((s) => !s.isActive) ? " · درخواست" : ""}
+            </button>
+          )}
         </div>
 
         {error && (
@@ -585,7 +681,234 @@ export default function AdminPanelPage() {
           </p>
         )}
 
-        {tab === "orders" ? (
+        {tab === "staff" ? (
+          <div className="space-y-5">
+            <div>
+              <h1 className="font-display text-2xl font-semibold">کارکنان</h1>
+              <p className="mt-1 text-sm text-mute">
+                {can("staff:manage")
+                  ? "ساخت حساب، تغییر نقش و فعال‌سازی کارکنان کل پلتفرم."
+                  : "تأیید یا رد فروشنده و پشتیبان فروشگاه خودتان."}
+              </p>
+            </div>
+
+            <form
+              className="glass space-y-3 rounded-[24px] p-5"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                setError(null);
+                try {
+                  await api.adminCreateStaff({
+                    username: staffForm.username,
+                    password: staffForm.password,
+                    displayName: staffForm.displayName || undefined,
+                    role: staffForm.role,
+                    shopName: staffForm.shopName || undefined,
+                  });
+                  setStaffForm({
+                    username: "",
+                    password: "",
+                    displayName: "",
+                    role: "seller",
+                    shopName: "",
+                  });
+                  setInfo("حساب ساخته شد.");
+                  await loadStaff();
+                } catch (err) {
+                  setError(
+                    err instanceof Error ? err.message : "ساخت حساب ناموفق"
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <h2 className="font-display text-lg font-semibold">
+                حساب جدید
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  className="input-field"
+                  placeholder="نام کاربری"
+                  dir="ltr"
+                  value={staffForm.username}
+                  onChange={(e) =>
+                    setStaffForm((s) => ({ ...s, username: e.target.value }))
+                  }
+                  required
+                />
+                <input
+                  className="input-field"
+                  placeholder="رمز عبور (حداقل ۸)"
+                  type="password"
+                  dir="ltr"
+                  value={staffForm.password}
+                  onChange={(e) =>
+                    setStaffForm((s) => ({ ...s, password: e.target.value }))
+                  }
+                  required
+                  minLength={8}
+                />
+                <input
+                  className="input-field"
+                  placeholder="نام نمایشی"
+                  value={staffForm.displayName}
+                  onChange={(e) =>
+                    setStaffForm((s) => ({
+                      ...s,
+                      displayName: e.target.value,
+                    }))
+                  }
+                />
+                <select
+                  className="input-field"
+                  value={staffForm.role}
+                  onChange={(e) =>
+                    setStaffForm((s) => ({ ...s, role: e.target.value }))
+                  }
+                >
+                  {(staffRoles.length
+                    ? staffRoles
+                    : [
+                        { key: "seller", labelFa: "فروشنده" },
+                        { key: "support", labelFa: "پشتیبان" },
+                      ]
+                  ).map((r) => (
+                    <option key={r.key} value={r.key}>
+                      {r.labelFa}
+                    </option>
+                  ))}
+                </select>
+                {can("staff:manage") &&
+                  (staffForm.role === "seller" ||
+                    staffForm.role === "super_seller" ||
+                    staffForm.role === "support") && (
+                  <input
+                    className="input-field sm:col-span-2"
+                    placeholder="نام فروشگاه (برای فروشنده / سوپرفروشنده)"
+                    value={staffForm.shopName}
+                    onChange={(e) =>
+                      setStaffForm((s) => ({ ...s, shopName: e.target.value }))
+                    }
+                  />
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                ساخت حساب
+              </button>
+            </form>
+
+            {staffLoading ? (
+              <p className="text-sm text-mute">در حال بارگذاری…</p>
+            ) : (
+              <div className="overflow-x-auto rounded-[24px] border border-line/60">
+                <table className="w-full min-w-[640px] text-right text-sm">
+                  <thead className="bg-white/5 text-mute">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">کاربر</th>
+                      <th className="px-4 py-3 font-medium">نقش</th>
+                      <th className="px-4 py-3 font-medium">فروشگاه</th>
+                      <th className="px-4 py-3 font-medium">وضعیت</th>
+                      <th className="px-4 py-3 font-medium">عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {staffList.map((s) => (
+                      <tr key={s.id} className="border-t border-line/50">
+                        <td className="px-4 py-3">
+                          <p className="font-medium">{s.displayName}</p>
+                          <p className="font-mono text-xs text-mute" dir="ltr">
+                            {s.username}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          {can("staff:manage") ? (
+                            <select
+                              className="input-field py-1.5 text-xs"
+                              value={s.role}
+                              disabled={busy}
+                              onChange={async (e) => {
+                                setBusy(true);
+                                try {
+                                  await api.adminUpdateStaff(s.id, {
+                                    role: e.target.value,
+                                  });
+                                  await loadStaff();
+                                } catch (err) {
+                                  setError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "تغییر نقش ناموفق"
+                                  );
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                            >
+                              {(staffRoles.length
+                                ? staffRoles
+                                : [{ key: s.role, labelFa: s.roleLabel }]
+                              ).map((r) => (
+                                <option key={r.key} value={r.key}>
+                                  {r.labelFa}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            s.roleLabel
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-mute">
+                          {s.shopName || "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          {s.isActive ? (
+                            <span className="text-emerald-300">فعال</span>
+                          ) : (
+                            <span className="text-amber-300">
+                              در انتظار تأیید
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="btn-ghost py-1.5 text-xs"
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await api.adminUpdateStaff(s.id, {
+                                  isActive: !s.isActive,
+                                });
+                                await loadStaff();
+                              } catch (err) {
+                                setError(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "تغییر وضعیت ناموفق"
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                          >
+                            {s.isActive ? "غیرفعال کردن" : "تأیید نقش"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : tab === "orders" ? (
           <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -675,19 +998,25 @@ export default function AdminPanelPage() {
                           </span>
                         </p>
                       </div>
-                      <select
-                        className="input-field w-auto text-sm"
-                        value={o.status}
-                        disabled={busy}
-                        onChange={(e) =>
-                          updateOrderStatus(o.id, e.target.value)
-                        }
-                      >
-                        <option value="pending">در انتظار تأیید</option>
-                        <option value="confirmed">تأیید شده</option>
-                        <option value="fulfilled">تحویل / تکمیل</option>
-                        <option value="cancelled">لغو شده</option>
-                      </select>
+                      {can("orders:update") ? (
+                        <select
+                          className="input-field w-auto text-sm"
+                          value={o.status}
+                          disabled={busy}
+                          onChange={(e) =>
+                            updateOrderStatus(o.id, e.target.value)
+                          }
+                        >
+                          <option value="pending">در انتظار تأیید</option>
+                          <option value="confirmed">تأیید شده</option>
+                          <option value="fulfilled">تحویل / تکمیل</option>
+                          <option value="cancelled">لغو شده</option>
+                        </select>
+                      ) : (
+                        <span className="rounded-lg bg-white/5 px-3 py-2 text-xs text-mute">
+                          {o.statusLabel || o.status}
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -904,32 +1233,34 @@ export default function AdminPanelPage() {
                       )}
                     </div>
 
-                    <div className="space-y-2 border-t border-line/50 bg-ink/25 p-4">
-                      <label className="text-xs text-mute">پاسخ پشتیبانی</label>
-                      <textarea
-                        className="input-field min-h-[88px] w-full text-sm"
-                        placeholder="پاسخ رسمی فروشگاه را بنویسید…"
-                        value={answerDrafts[q.id] || ""}
-                        onChange={(e) =>
-                          setAnswerDrafts((d) => ({
-                            ...d,
-                            [q.id]: e.target.value,
-                          }))
-                        }
-                      />
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          disabled={
-                            busy || !(answerDrafts[q.id] || "").trim()
+                    {can("qa:answer") && (
+                      <div className="space-y-2 border-t border-line/50 bg-ink/25 p-4">
+                        <label className="text-xs text-mute">پاسخ پشتیبانی</label>
+                        <textarea
+                          className="input-field min-h-[88px] w-full text-sm"
+                          placeholder="پاسخ رسمی فروشگاه را بنویسید…"
+                          value={answerDrafts[q.id] || ""}
+                          onChange={(e) =>
+                            setAnswerDrafts((d) => ({
+                              ...d,
+                              [q.id]: e.target.value,
+                            }))
                           }
-                          onClick={() => submitAdminAnswer(q.id)}
-                          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
-                        >
-                          ثبت پاسخ
-                        </button>
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            disabled={
+                              busy || !(answerDrafts[q.id] || "").trim()
+                            }
+                            onClick={() => submitAdminAnswer(q.id)}
+                            className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                          >
+                            ثبت پاسخ
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -945,12 +1276,16 @@ export default function AdminPanelPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={onReindex} disabled={busy} className="btn-ghost">
-              بازسازی وکتور
-            </button>
-            <button type="button" onClick={openCreate} className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-ink">
-              کالای جدید
-            </button>
+            {can("vectors:manage") && (
+              <button type="button" onClick={onReindex} disabled={busy} className="btn-ghost">
+                بازسازی وکتور
+              </button>
+            )}
+            {can("products:write") && (
+              <button type="button" onClick={openCreate} className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-ink">
+                کالای جدید
+              </button>
+            )}
           </div>
         </div>
 
@@ -979,7 +1314,7 @@ export default function AdminPanelPage() {
           </button>
         </div>
 
-        {formOpen && (
+        {formOpen && can("products:write") && (
           <form
             onSubmit={onSave}
             className="glass animate-in space-y-4 rounded-[24px] p-5 sm:p-6"
@@ -1312,7 +1647,7 @@ export default function AdminPanelPage() {
               <button type="submit" disabled={busy} className="btn-primary max-w-xs">
                 {busy ? "در حال ذخیره…" : "ذخیره"}
               </button>
-              {editingId && (
+              {editingId && can("products:delete") && (
                 <button
                   type="button"
                   disabled={busy}
@@ -1388,32 +1723,38 @@ export default function AdminPanelPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            className="text-accent hover:underline"
-                            onClick={() => openEdit(p)}
-                          >
-                            ویرایش
-                          </button>
-                          <button
-                            type="button"
-                            className="text-warm hover:underline"
-                            onClick={() =>
-                              openProductSocial(
-                                { id: p.id, title: p.title, slug: p.slug },
-                                "questions"
-                              )
-                            }
-                          >
-                            نظرات / پرسش‌ها
-                          </button>
-                          <button
-                            type="button"
-                            className="text-red-300 hover:underline"
-                            onClick={() => onDelete(p)}
-                          >
-                            حذف
-                          </button>
+                          {can("products:write") && (
+                            <button
+                              type="button"
+                              className="text-accent hover:underline"
+                              onClick={() => openEdit(p)}
+                            >
+                              ویرایش
+                            </button>
+                          )}
+                          {(can("qa:read") || can("reviews:read")) && (
+                            <button
+                              type="button"
+                              className="text-warm hover:underline"
+                              onClick={() =>
+                                openProductSocial(
+                                  { id: p.id, title: p.title, slug: p.slug },
+                                  "questions"
+                                )
+                              }
+                            >
+                              نظرات / پرسش‌ها
+                            </button>
+                          )}
+                          {can("products:delete") && (
+                            <button
+                              type="button"
+                              className="text-red-300 hover:underline"
+                              onClick={() => onDelete(p)}
+                            >
+                              حذف
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1573,31 +1914,33 @@ export default function AdminPanelPage() {
                           </div>
                         ))}
                       </div>
-                      <div className="space-y-2 border-t border-line/50 bg-ink/30 p-4">
-                        <textarea
-                          className="input-field min-h-[72px] text-sm"
-                          placeholder="پاسخ پشتیبانی…"
-                          value={answerDrafts[q.id] || ""}
-                          onChange={(e) =>
-                            setAnswerDrafts((d) => ({
-                              ...d,
-                              [q.id]: e.target.value,
-                            }))
-                          }
-                        />
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            disabled={
-                              busy || !(answerDrafts[q.id] || "").trim()
+                      {can("qa:answer") && (
+                        <div className="space-y-2 border-t border-line/50 bg-ink/30 p-4">
+                          <textarea
+                            className="input-field min-h-[72px] text-sm"
+                            placeholder="پاسخ پشتیبانی…"
+                            value={answerDrafts[q.id] || ""}
+                            onChange={(e) =>
+                              setAnswerDrafts((d) => ({
+                                ...d,
+                                [q.id]: e.target.value,
+                              }))
                             }
-                            onClick={() => submitAdminAnswer(q.id)}
-                            className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
-                          >
-                            ثبت پاسخ
-                          </button>
+                          />
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              disabled={
+                                busy || !(answerDrafts[q.id] || "").trim()
+                              }
+                              onClick={() => submitAdminAnswer(q.id)}
+                              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+                            >
+                              ثبت پاسخ
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   ))}
                 </div>

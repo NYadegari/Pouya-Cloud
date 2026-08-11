@@ -1,4 +1,5 @@
 import { prisma } from "../db.js";
+import { listSearchableProducts } from "./catalogStore.js";
 import {
   extractBrand,
   extractCategory,
@@ -387,7 +388,7 @@ export async function buildHomeRecommendations({
   }
 
   // Resolve product metadata for scored ids
-  const allProducts = await prisma.product.findMany();
+  const allProducts = await listSearchableProducts();
   const byId = Object.fromEntries(allProducts.map((p) => [p.id, p]));
 
   for (const pid of [

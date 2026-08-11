@@ -1,4 +1,7 @@
-import { prisma } from "../db.js";
+import {
+  listSearchableProducts,
+  saveProductEmbedding,
+} from "./catalogStore.js";
 import { CATEGORY_META } from "./seed.js";
 import {
   embedLocal,
@@ -143,7 +146,7 @@ export async function ensureProductEmbeddings({ force = false } = {}) {
     }
   }
 
-  const products = await prisma.product.findMany();
+  const products = await listSearchableProducts();
   const need = products.filter(
     (p) =>
       force ||
@@ -172,13 +175,10 @@ export async function ensureProductEmbeddings({ force = false } = {}) {
     const { vectors } = await embedDocuments(texts);
     const qdrantRows = [];
     for (let j = 0; j < slice.length; j++) {
-      const product = await prisma.product.update({
-        where: { id: slice[j].id },
-        data: {
-          embedding: JSON.stringify(vectors[j]),
-          embeddingModel: model,
-          embeddingText: texts[j],
-        },
+      const product = await saveProductEmbedding(slice[j], {
+        embedding: JSON.stringify(vectors[j]),
+        embeddingModel: model,
+        embeddingText: texts[j],
       });
       qdrantRows.push({ product, vector: vectors[j] });
       updated += 1;
@@ -213,7 +213,7 @@ export async function ensureProductEmbeddings({ force = false } = {}) {
 
 export async function loadEmbeddedCatalog() {
   const model = activeEmbedModel();
-  const products = await prisma.product.findMany();
+  const products = await listSearchableProducts();
   return products
     .map((p) => ({
       product: p,

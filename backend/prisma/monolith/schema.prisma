@@ -1,10 +1,11 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../../src/generated/monolith"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = env("MONOLITH_DATABASE_URL")
 }
 
 model User {
@@ -236,11 +237,15 @@ model Alert {
   @@index([status])
 }
 
-/// Separate staff account for catalog admin panel (username + password)
+/// Staff account for ops panel (username + password). Roles: admin | support | ops
 model Admin {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
+  /// admin | support | ops — see docs/ROLES_AND_PERMISSIONS.md
+  role         String   @default("admin")
+  displayName  String?
+  isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

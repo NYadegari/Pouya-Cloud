@@ -10,7 +10,7 @@ import {
 import { loadCatalogForSearch, vectorStoreMode } from "./vectorStore.js";
 import { enrichIntentSemantic } from "./semanticIntent.js";
 import { cosineSimilarity } from "./vectorMath.js";
-import { prisma } from "../db.js";
+import { listSearchableProducts } from "./catalogStore.js";
 
 function labelFor(category) {
   return CATEGORY_META.find((c) => c.key === category)?.labelFa || category;
@@ -75,7 +75,13 @@ async function resolveIntent(rawQuery, uiCategory) {
       return {
         ...local,
         ...llm,
-        category: llm.category || local.category,
+        category: local.category || llm.category,
+        brand: local.brand || llm.brand,
+        categorySource: local.category
+          ? local.categorySource || "rules"
+          : llm.category
+            ? "openai"
+            : null,
         maxPrice: llm.maxPrice ?? local.maxPrice,
         minPrice: llm.minPrice ?? local.minPrice,
         keywords:
@@ -83,7 +89,7 @@ async function resolveIntent(rawQuery, uiCategory) {
         rewrittenQuery: llm.rewrittenQuery || local.rewrittenQuery,
         summary: llm.summary || local.summary,
         chips: enrichChips({
-          category: llm.category || local.category,
+          category: local.category || llm.category,
           maxPrice: llm.maxPrice ?? local.maxPrice,
           minPrice: llm.minPrice ?? local.minPrice,
         }),
@@ -140,9 +146,14 @@ export async function ragSearch({
   const model = embedResult.model;
   const degraded = Boolean(embedResult.degraded);
 
+  const hardCategory =
+    intent.category && intent.categorySource !== "semantic"
+      ? intent.category
+      : null;
+
   const catalogLoad = await loadCatalogForSearch(qVec, {
     limit: Math.max(limit * 4, 80),
-    filter: intent.category ? { category: intent.category } : null,
+    filter: hardCategory ? { category: hardCategory } : null,
     embeddingModel: activeEmbedModel(),
   });
   const storeBackend = catalogLoad.backend;
@@ -159,7 +170,7 @@ export async function ragSearch({
       catalog[0].vector?.length === qVec.length);
 
   if (!dimsOk && !fromAnn) {
-    const products = await prisma.product.findMany();
+    const products = await listSearchableProducts();
     catalog = products.map((product) => ({ product, vector: null, score: null }));
   }
 
@@ -173,7 +184,7 @@ export async function ragSearch({
   // If Qdrant pre-filtered by category and returned few hits, also load unfiltered ANN
   if (
     fromAnn &&
-    intent.category &&
+    hardCategory &&
     scored.length < Math.min(limit, 8)
   ) {
     const wider = await loadCatalogForSearch(qVec, {
@@ -225,9 +236,9 @@ export async function ragSearch({
     }));
   }
 
-  // Hard metadata filters
+  // Hard metadata filters — only lexical/UI category, not semantic guesses
   scored = scored.filter(({ product }) => {
-    if (intent.category && product.category !== intent.category) return false;
+    if (hardCategory && product.category !== hardCategory) return false;
     if (intent.maxPrice != null && product.price > intent.maxPrice) return false;
     if (intent.minPrice != null && product.price < intent.minPrice) return false;
     return true;
@@ -243,8 +254,7 @@ export async function ragSearch({
   if (!scored.length && (intent.maxPrice != null || intent.minPrice != null)) {
     const relaxed = catalog
       .filter(
-        ({ product }) =>
-          !intent.category || product.category === intent.category
+        ({ product }) => !hardCategory || product.category === hardCategory
       )
       .map(({ product, vector, score: annScore }) => ({
         product,
@@ -311,8 +321,14 @@ function buildRagAnswer(intent, products) {
     .slice(0, 3)
     .map((p) => `«${p.title}»`)
     .join("، ");
+  const labelFa = intent.category
+    ? labelFor(intent.category)
+    : null;
+  const brandBit = intent.brand ? ` از ${intent.brand}` : "";
   const base =
-    intent.summary ||
-    "بر اساس جملهٔ شما، مرتبط‌ترین کالاها از کاتالوگ بازیابی شدند.";
+    intent.categorySource === "semantic"
+      ? "مرتبط‌ترین کالاها از کاتالوگ بازیابی شدند."
+      : intent.summary ||
+        `نتایج ${labelFa ? `دسته «${labelFa}»` : "جست‌وجو"}${brandBit} آماده است.`;
   return `${base} نمونه نتایج: ${names}${products.length > 3 ? " و…" : ""}.`;
 }

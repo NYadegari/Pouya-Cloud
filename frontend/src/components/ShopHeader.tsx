@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
 
 type Props = {
-  active?: "home" | "shop" | "cart" | "account" | "orders";
+  active?: "home" | "foryou" | "shop" | "cart" | "account" | "orders";
 };
 
 export function ShopHeader({ active = "home" }: Props) {
@@ -63,7 +63,7 @@ export function ShopHeader({ active = "home" }: Props) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/60 bg-ink/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5">
-        <a href="/" className="flex shrink-0 items-center gap-2.5">
+        <a href="/shop" className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
             P
           </span>
@@ -72,8 +72,8 @@ export function ShopHeader({ active = "home" }: Props) {
           </span>
         </a>
         <nav className="flex flex-wrap items-center justify-end gap-3 text-sm sm:gap-4">
-          {link("home", "/", "خانه")}
           {link("shop", "/shop", "فروشگاه")}
+          {link("foryou", "/for-you", "پیشنهادها")}
           {authenticated && link("orders", "/orders", "سفارش‌ها")}
           <a
             href="/cart"
@@ -92,11 +92,14 @@ export function ShopHeader({ active = "home" }: Props) {
             link("account", "/account", "حساب من")
           ) : (
             <>
-              <a href="/auth" className="text-mute transition hover:text-white">
+              <a
+                href="/auth?next=/shop"
+                className="text-mute transition hover:text-white"
+              >
                 ورود
               </a>
               <a
-                href="/auth?mode=signup"
+                href="/auth?mode=signup&next=/shop"
                 className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-accent-dim"
               >
                 ثبت‌نام

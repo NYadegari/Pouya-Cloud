@@ -8,7 +8,10 @@
  */
 import { createHash } from "crypto";
 import { QdrantClient } from "@qdrant/js-client-rest";
-import { prisma } from "../db.js";
+import {
+  listSearchableProducts,
+  productsByIds,
+} from "./catalogStore.js";
 import { parseEmbedding } from "./vectorMath.js";
 
 const COLLECTION =
@@ -241,9 +244,7 @@ export async function loadCatalogForSearch(
     });
     if (hits?.length) {
       const ids = hits.map((h) => h.productId).filter(Boolean);
-      const products = await prisma.product.findMany({
-        where: { id: { in: ids } },
-      });
+      const products = await productsByIds(ids);
       const byId = Object.fromEntries(products.map((p) => [p.id, p]));
       return {
         backend: "qdrant",
@@ -258,7 +259,7 @@ export async function loadCatalogForSearch(
     }
   }
 
-  const products = await prisma.product.findMany();
+  const products = await listSearchableProducts();
   const rows = products
     .map((p) => ({
       product: p,
@@ -283,7 +284,7 @@ export async function syncSqliteEmbeddingsToQdrant({
     return { ok: false, reason: "Qdrant unreachable" };
   }
 
-  const products = await prisma.product.findMany();
+  const products = await listSearchableProducts();
   const rows = [];
   for (const p of products) {
     const vector = parseEmbedding(p.embedding);

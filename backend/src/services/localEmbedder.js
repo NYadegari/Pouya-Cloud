@@ -16,7 +16,9 @@ const SYNONYMS = {
   دانشجو: ["دانشجویی", "student"],
   موبایل: ["گوشی", "تلفن", "phone", "smartphone", "آیفون", "گلکسی"],
   گوشی: ["موبایل", "phone", "آیفون", "iphone", "galaxy"],
-  آیفون: ["iphone", "apple", "گوشی"],
+  آیفون: ["iphone", "apple", "گوشی", "ایفون"],
+  ایفون: ["آیفون", "iphone", "apple", "گوشی"],
+  iphone: ["آیفون", "ایفون", "apple", "گوشی"],
   سامسونگ: ["samsung", "گلکسی", "galaxy"],
   گلکسی: ["samsung", "سامسونگ", "galaxy"],
   شیائومی: ["xiaomi", "ردمی", "redmi", "پوکو", "poco", "می"],
@@ -61,6 +63,7 @@ function normalize(text) {
     .toLowerCase()
     .replace(/ي/g, "ی")
     .replace(/ك/g, "ک")
+    .replace(/[آأإٱ]/g, "ا")
     .replace(/[\u200c\u200f]/g, " ")
     .replace(/[^\p{L}\p{N}\s]+/gu, " ")
     .replace(/\s+/g, " ")

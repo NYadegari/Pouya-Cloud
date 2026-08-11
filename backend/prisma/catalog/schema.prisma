@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/catalog"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("CATALOG_DATABASE_URL")
+}
+
+/// Owned / internal catalog (Pouya stock). sellerId is a users-DB Seller.id (no FK).
+model Product {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  subtitle        String   @default("")
+  description     String   @default("")
+  longDescription String   @default("")
+  price           Int
+  currency        String   @default("IRT")
+  inStock         Boolean  @default(true)
+  imageUrl        String?
+  images          String   @default("[]")
+  highlights      String   @default("[]")
+  specs           String   @default("{}")
+  warranty        String   @default("")
+  rating          Float    @default(0)
+  reviewCount     Int      @default(0)
+  featured        Boolean  @default(false)
+  colorVariants   String   @default("[]")
+  source          String   @default("owned")
+  category        String?
+  brand           String?
+  /// Optional vendor from users DB
+  sellerId        String?
+  embedding       String?
+  embeddingModel  String?
+  embeddingText   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  reviews   ProductReview[]
+  questions ProductQuestion[]
+
+  @@index([inStock])
+  @@index([category])
+  @@index([sellerId])
+  @@index([brand])
+}
+
+model ProductReview {
+  id        String   @id @default(cuid())
+  productId String
+  /// users.User.id (no cross-DB FK)
+  userId    String
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@index([userId])
+}
+
+model ProductQuestion {
+  id        String   @id @default(cuid())
+  productId String
+  /// users.User.id
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  answers ProductAnswer[]
+
+  @@index([productId, createdAt])
+  @@index([userId])
+}
+
+model ProductAnswer {
+  id         String   @id @default(cuid())
+  questionId String
+  /// users.Admin.id
+  adminId    String
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question ProductQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([adminId])
+}

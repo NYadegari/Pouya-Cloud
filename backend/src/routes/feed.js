@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { prisma } from "../db.js";
+import { listSearchableProducts } from "../services/catalogStore.js";
 
 const router = Router();
 
@@ -9,10 +9,9 @@ const router = Router();
  */
 router.get("/", async (req, res, next) => {
   try {
-    const products = await prisma.product.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 24,
-    });
+    const products = (await listSearchableProducts())
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 24);
 
     // Prefer owned in-stock near the top without hiding external
     products.sort((a, b) => {

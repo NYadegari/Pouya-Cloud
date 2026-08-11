@@ -192,6 +192,23 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  adminRegisterOptions: () => request("/api/admin/register-options"),
+  adminRegister: (body) =>
+    request("/api/admin/register", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminStaff: () => request("/api/admin/staff"),
+  adminCreateStaff: (body) =>
+    request("/api/admin/staff", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminUpdateStaff: (id, body) =>
+    request(`/api/admin/staff/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   adminLogout: () => request("/api/admin/logout", { method: "POST" }),
   adminMe: () => request("/api/admin/me"),
   adminMeta: () => request("/api/admin/meta"),

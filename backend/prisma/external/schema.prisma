@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/external"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("EXTERNAL_DATABASE_URL")
+}
+
+/// Crawled / ingested offers from other marketplaces (not our inventory).
+model ExternalOffer {
+  id             String   @id @default(cuid())
+  source         String
+  externalId     String?
+  /// Storefront key; falls back to ext-{id} when null
+  slug           String?  @unique
+  externalUrl    String   @default("")
+  title          String
+  subtitle       String   @default("")
+  description    String   @default("")
+  price          Int      @default(0)
+  currency       String   @default("IRT")
+  inStock        Boolean  @default(true)
+  imageUrl       String?
+  images         String   @default("[]")
+  category       String?
+  brand          String?
+  rawPayload     String   @default("{}")
+  embedding      String?
+  embeddingModel String?
+  embeddingText  String?
+  fetchedAt      DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([source, externalId])
+  @@index([source])
+  @@index([category])
+  @@index([brand])
+  @@index([fetchedAt])
+}

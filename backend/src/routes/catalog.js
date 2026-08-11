@@ -1,6 +1,9 @@
 import { Router } from "express";
-import { prisma } from "../db.js";
 import { CATEGORY_META } from "../services/seed.js";
+import {
+  listSearchableProducts,
+  findSearchableProduct,
+} from "../services/catalogStore.js";
 import { ragSearch } from "../services/ragSearch.js";
 import {
   serializeProductCard,
@@ -23,13 +26,12 @@ function ownedFirst(a, b) {
 /** Public category list with counts */
 router.get("/categories", async (_req, res, next) => {
   try {
-    const grouped = await prisma.product.groupBy({
-      by: ["category"],
-      _count: { _all: true },
-    });
-    const countByKey = Object.fromEntries(
-      grouped.map((g) => [g.category || "other", g._count._all])
-    );
+    const all = await listSearchableProducts();
+    const countByKey = {};
+    for (const p of all) {
+      const key = p.category || "other";
+      countByKey[key] = (countByKey[key] || 0) + 1;
+    }
 
     const categories = CATEGORY_META.map((c) => ({
       key: c.key,
@@ -49,8 +51,8 @@ router.get("/browse", async (req, res, next) => {
     const category = req.query.category ? String(req.query.category) : null;
     const limit = Math.min(Number(req.query.limit) || 200, 240);
 
-    const products = await prisma.product.findMany({
-      where: category ? { category } : undefined,
+    const products = await listSearchableProducts({
+      category,
       take: limit,
     });
     products.sort(ownedFirst);
@@ -100,22 +102,9 @@ router.get("/search", async (req, res, next) => {
       return res.json({ ok: true, query: q, category, products: [] });
     }
 
-    const products = await prisma.product.findMany({
-      where: {
-        AND: [
-          category ? { category } : {},
-          q
-            ? {
-                OR: [
-                  { title: { contains: q } },
-                  { description: { contains: q } },
-                  { brand: { contains: q } },
-                  { category: { contains: q } },
-                ],
-              }
-            : {},
-        ],
-      },
+    const products = await listSearchableProducts({
+      category,
+      q: q || undefined,
       take: limit,
     });
     products.sort(ownedFirst);
@@ -137,25 +126,21 @@ router.get("/search", async (req, res, next) => {
 router.get("/products/:idOrSlug", async (req, res, next) => {
   try {
     const key = req.params.idOrSlug;
-    const product =
-      (await prisma.product.findUnique({ where: { slug: key } })) ||
-      (await prisma.product.findUnique({ where: { id: key } }));
+    const product = await findSearchableProduct(key);
     if (!product) {
       const err = new Error("Product not found");
       err.status = 404;
       throw err;
     }
 
-    const pool = await prisma.product.findMany({
-      where: {
-        id: { not: product.id },
-        OR: [
-          product.category ? { category: product.category } : undefined,
-          product.brand ? { brand: product.brand } : undefined,
-        ].filter(Boolean),
-      },
-      take: 48,
-    });
+    const pool = (await listSearchableProducts())
+      .filter((p) => p.id !== product.id)
+      .filter(
+        (p) =>
+          (product.category && p.category === product.category) ||
+          (product.brand && p.brand === product.brand)
+      )
+      .slice(0, 48);
 
     const scoreSimilar = (p) => {
       let s = 0;

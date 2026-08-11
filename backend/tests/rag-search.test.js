@@ -5,6 +5,18 @@ import { cosineSimilarity } from "../src/services/vectorMath.js";
 import { embedLocal } from "../src/services/localEmbedder.js";
 
 describe("intent parser", () => {
+  it("maps common iPhone misspelling to Apple phones", () => {
+    const intent = parseIntentLocal("ایفون ۱۶ پرو");
+    assert.equal(intent.category, "phones");
+    assert.equal(intent.brand, "Apple");
+  });
+
+  it("maps آیفون spelling to Apple phones", () => {
+    const intent = parseIntentLocal("آیفون ۱۶ پرو");
+    assert.equal(intent.category, "phones");
+    assert.equal(intent.brand, "Apple");
+  });
+
   it("parses student laptop under 100 toman slang", () => {
     const intent = parseIntentLocal(
       "من یه لپتاپ دانشجویی زیر ۱۰۰ تومن میخوام"

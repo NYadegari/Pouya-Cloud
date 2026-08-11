@@ -2,6 +2,8 @@
 
 | File | Purpose |
 | --- | --- |
+| [`DATABASES.md`](./DATABASES.md) | Four SQLite databases (users, catalog, external, orders) |
+| [`ROLES_AND_PERMISSIONS.md`](./ROLES_AND_PERMISSIONS.md) | Roles (superadmin / admin / support / ops / seller) and permission matrix |
 | [`PHASE0_DECISIONS.md`](./PHASE0_DECISIONS.md) | Locked auth / cookie decisions |
 | [`PHASE1_SOFTWARE_ENGINEERING.md`](./PHASE1_SOFTWARE_ENGINEERING.md) | Phase 1 overview (Markdown) |
 | [`PHASE1_SOFTWARE_ENGINEERING.pdf`](./PHASE1_SOFTWARE_ENGINEERING.pdf) | Same overview as PDF (~15 pages) |

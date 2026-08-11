@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("admin");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,10 +31,10 @@ export default function AdminLoginPage() {
         <div className="text-center">
           <p className="mb-2 text-sm font-medium text-accent">Pouya Cloud</p>
           <h1 className="font-display text-3xl font-semibold tracking-tight">
-            ورود ادمین
+            ورود کارکنان
           </h1>
           <p className="mt-2 text-sm text-mute">
-            مدیریت کالاهای کاتالوگ
+            فروشنده · پشتیبان · اپراتور · ادمین
           </p>
         </div>
 
@@ -73,8 +73,14 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
+        <p className="text-center text-sm text-mute">
+          هنوز حساب کارکنان ندارید؟{" "}
+          <a href="/admin/register" className="text-accent hover:underline">
+            نقش را انتخاب کنید و ثبت‌نام کنید
+          </a>
+        </p>
         <p className="text-center text-xs text-mute">
-          <a href="/" className="hover:text-white">
+          <a href="/shop" className="hover:text-white">
             ← بازگشت به فروشگاه
           </a>
         </p>

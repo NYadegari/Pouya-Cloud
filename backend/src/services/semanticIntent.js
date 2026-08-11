@@ -28,7 +28,7 @@ const CATEGORY_PROTOTYPES = {
 const BRAND_PROTOTYPES = {
   Apple: "اپل apple آیفون مک ایرپاد آیپد اپل واچ iphone macbook airpods ipad",
   Samsung: "سامسونگ samsung گلکسی galaxy بادز",
-  Xiaomi: "شیائومی xiaomi ردمی redmi پوکو poco می",
+  Xiaomi: "شیائومی xiaomi ردمی redmi پوکو poco",
 };
 
 let prototypeCache = null;
@@ -49,18 +49,25 @@ async function loadPrototypes() {
   return prototypeCache;
 }
 
-function bestMatch(qVec, map, minScore = 0.28) {
+function bestMatch(qVec, map, minScore = 0.28, minMargin = 0.06) {
   let bestKey = null;
   let best = -1;
+  let second = -1;
   for (const [key, vec] of Object.entries(map)) {
     if (!vec?.length || vec.length !== qVec.length) continue;
     const s = cosineSimilarity(qVec, vec);
     if (s > best) {
+      second = best;
       best = s;
       bestKey = key;
+    } else if (s > second) {
+      second = s;
     }
   }
   if (best < minScore) return { key: null, score: best };
+  if (second >= 0 && best - second < minMargin) {
+    return { key: null, score: best, ambiguous: true };
+  }
   return { key: bestKey, score: best };
 }
 
@@ -80,19 +87,21 @@ export async function enrichIntentSemantic(intent, rawQuery) {
     if (!qVec?.length) return intent;
 
     let category = intent.category;
-    let brand = extractBrand(rawQuery);
+    let brand = intent.brand || extractBrand(rawQuery);
+    let categorySource = intent.categorySource || (category ? "rules" : null);
     const notes = [];
 
     if (!category) {
-      const hit = bestMatch(qVec, prototypes.categories, 0.32);
+      const hit = bestMatch(qVec, prototypes.categories, 0.42, 0.07);
       if (hit.key) {
         category = hit.key;
+        categorySource = "semantic";
         notes.push(`دسته معنایی «${label(category)}»`);
       }
     }
 
     if (!brand) {
-      const hit = bestMatch(qVec, prototypes.brands, 0.34);
+      const hit = bestMatch(qVec, prototypes.brands, 0.45, 0.08);
       if (hit.key) brand = hit.key;
     }
 
@@ -103,22 +112,24 @@ export async function enrichIntentSemantic(intent, rawQuery) {
 
     const labelFa = label(category);
     let rewrittenQuery = intent.rewrittenQuery || rawQuery;
-    if (category && !rewrittenQuery.includes(labelFa)) {
+    // Only rewrite with lexical/UI category — semantic guesses must not poison retrieval
+    if (category && categorySource !== "semantic" && labelFa && !rewrittenQuery.includes(labelFa)) {
       rewrittenQuery = `${rewrittenQuery} ${labelFa}`.trim();
     }
-    if (brand) rewrittenQuery = `${rewrittenQuery} ${brand}`.trim();
+    if (brand && categorySource !== "semantic") {
+      rewrittenQuery = `${rewrittenQuery} ${brand}`.trim();
+    }
 
     let summary = intent.summary;
-    if (!intent.category && category) {
-      summary = `درخواست شما معنایی به دسته «${labelFa}» نزدیک است${
-        brand ? ` (برند ${brand})` : ""
-      }.`;
+    if (!intent.category && category && categorySource === "semantic") {
+      summary = `نتایج نزدیک به دسته «${labelFa}» هم در نظر گرفته شد.`;
     }
 
     return {
       ...intent,
       category: category || null,
       brand: brand || null,
+      categorySource,
       keywords,
       rewrittenQuery,
       summary: summary || intent.summary,
