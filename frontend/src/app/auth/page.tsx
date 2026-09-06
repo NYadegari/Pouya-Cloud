@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { api } from "@/lib/api";
+import { setCachedAuthenticated } from "@/lib/authCache";
 
 type Mode = "login" | "signup";
 type Channel = "phone" | "email";
@@ -67,6 +68,7 @@ function AuthForm() {
       const res =
         mode === "signup" ? await api.register(body) : await api.login(body);
       await api.track("otp_verified", { isNew: res.isNew, mode: res.mode });
+      setCachedAuthenticated(true);
       window.dispatchEvent(new Event("pc-auth-changed"));
       const next = searchParams.get("next") || "/shop";
       router.push(next);
@@ -94,17 +96,17 @@ function AuthForm() {
       </div>
 
       {/* Brand panel */}
-      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden border-l border-line/60 p-10 lg:flex xl:w-[46%]">
+      <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden border-l border-line/60 bg-sidebar p-10 lg:flex xl:w-[46%]">
         <div
           className="absolute inset-0 opacity-40"
           style={{
             backgroundImage:
-              "linear-gradient(145deg, rgba(62,207,191,0.18) 0%, transparent 45%), url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%233ecfbf' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
+              "linear-gradient(145deg, rgba(14,165,233,0.18) 0%, transparent 45%), url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230ea5e9' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
           }}
         />
         <div className="relative animate-in">
           <a href="/shop" className="inline-flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-ink">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-white">
               P
             </span>
             <span className="font-display text-xl font-semibold tracking-tight">
@@ -129,7 +131,7 @@ function AuthForm() {
         <div className="w-full max-w-[420px] animate-in">
           <div className="mb-8 flex items-center justify-between lg:hidden">
             <a href="/shop" className="inline-flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-ink">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-white">
                 P
               </span>
               <span className="font-display text-base font-semibold">Pouya Cloud</span>
@@ -155,7 +157,7 @@ function AuthForm() {
                     onClick={() => switchMode(t.id)}
                     className={`rounded-xl py-2.5 text-sm font-medium transition ${
                       mode === t.id
-                        ? "bg-accent text-ink shadow-sm"
+                        ? "bg-accent text-white shadow-sm"
                         : "text-mute hover:text-white"
                     }`}
                   >

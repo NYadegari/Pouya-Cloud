@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseIntentLocal } from "../src/services/intentParser.js";
-import { cosineSimilarity } from "../src/services/vectorMath.js";
-import { embedLocal } from "../src/services/localEmbedder.js";
+import { parseIntentLocal } from "../src/services/rag/intentParser.js";
+import { cosineSimilarity } from "../src/services/rag/vectorMath.js";
+import { embedLocal } from "../src/services/rag/localEmbedder.js";
 
 describe("intent parser", () => {
   it("maps common iPhone misspelling to Apple phones", () => {

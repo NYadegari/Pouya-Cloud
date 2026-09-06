@@ -10,14 +10,14 @@ import {
   requestOtp,
   verifyOtpCode,
   consumeOtp,
-} from "../services/otp.js";
-import { publicProfile, publicUser } from "../services/session.js";
-import { logAuth } from "../services/authLog.js";
+} from "../services/auth/otp.js";
+import { publicProfile, publicUser } from "../services/auth/session.js";
+import { logAuth } from "../services/auth/authLog.js";
 import {
   getProfileCompleteness,
   isIranMobile,
   isIranPostalCode,
-} from "../services/profile.js";
+} from "../services/auth/profile.js";
 
 const router = Router();
 

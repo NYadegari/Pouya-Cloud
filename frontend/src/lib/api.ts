@@ -169,6 +169,8 @@ export const api = {
     request("/api/orders", { method: "POST", body: JSON.stringify(body) }),
   listOrders: () => request("/api/orders"),
   getOrder: (id) => request(`/api/orders/${id}`),
+  payOrder: (id) =>
+    request(`/api/orders/${id}/pay`, { method: "POST" }),
   cancelOrder: (id) =>
     request(`/api/orders/${id}/cancel`, { method: "POST" }),
   createCustomOrder: (body) =>
@@ -177,6 +179,17 @@ export const api = {
       body: JSON.stringify(body),
     }),
   listCustomOrders: () => request("/api/custom-orders"),
+  getCustomOrder: (id) => request(`/api/custom-orders/${id}`),
+  payCustomOrder: (id) =>
+    request(`/api/custom-orders/${id}/pay`, { method: "POST" }),
+  cancelCustomOrder: (id) =>
+    request(`/api/custom-orders/${id}/cancel`, { method: "POST" }),
+  adminCustomOrders: () => request("/api/admin/custom-orders"),
+  adminUpdateCustomOrder: (id, body) =>
+    request(`/api/admin/custom-orders/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   createAlertDraft: (body) =>
     request("/api/alerts", { method: "POST", body: JSON.stringify(body) }),
   listAlerts: () => request("/api/alerts"),
@@ -192,6 +205,31 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  adminLoginRoles: () => request("/api/admin/login-roles"),
+  adminSubmitSellerApplication: (body) =>
+    request("/api/admin/seller-applications", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminSellerApplications: (params = {}) => {
+    const entries = Object.entries(params).filter(
+      ([, v]) => v !== undefined && v !== null && v !== ""
+    );
+    const q = new URLSearchParams(
+      Object.fromEntries(entries.map(([k, v]) => [k, String(v)]))
+    ).toString();
+    return request(`/api/admin/seller-applications${q ? `?${q}` : ""}`);
+  },
+  adminApproveSellerApplication: (id, body = {}) =>
+    request(`/api/admin/seller-applications/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  adminRejectSellerApplication: (id, body = {}) =>
+    request(`/api/admin/seller-applications/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   adminRegisterOptions: () => request("/api/admin/register-options"),
   adminRegister: (body) =>
     request("/api/admin/register", {
@@ -199,6 +237,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   adminStaff: () => request("/api/admin/staff"),
+  adminStaffRoster: () => request("/api/admin/staff-roster"),
   adminCreateStaff: (body) =>
     request("/api/admin/staff", {
       method: "POST",
@@ -212,6 +251,7 @@ export const api = {
   adminLogout: () => request("/api/admin/logout", { method: "POST" }),
   adminMe: () => request("/api/admin/me"),
   adminMeta: () => request("/api/admin/meta"),
+  adminShops: () => request("/api/admin/shops"),
   adminProducts: (params = {}) => {
     const entries = Object.entries(params).filter(
       ([, v]) => v !== undefined && v !== null && v !== ""

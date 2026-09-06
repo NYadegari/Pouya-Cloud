@@ -1,0 +1,849 @@
+% !TEX program = xelatex
+% Pouya Cloud — Deployment Guide (modern layout)
+% Compile:
+%   cd docs/deployment && xelatex DEPLOYMENT.tex && xelatex DEPLOYMENT.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+
+\setmainfont{Helvetica Neue}[
+  Ligatures = TeX,
+  UprightFont = *,
+  BoldFont = * Bold,
+  ItalicFont = * Italic,
+  BoldItalicFont = * Bold Italic,
+]
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}[Scale=0.88]
+
+\usepackage[
+  top=2.4cm, bottom=2.2cm,
+  left=2.6cm, right=2.6cm,
+  headheight=26pt
+]{geometry}
+
+\usepackage{setspace}
+\setstretch{1.32}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{skins, breakable, listings}
+
+% ── Palette (matches Pouya Cloud UI) ─────────────────────────────
+\definecolor{Ink}{HTML}{0E1628}
+\definecolor{Panel}{HTML}{1E293B}
+\definecolor{Subtext}{HTML}{334155}
+\definecolor{Muted}{HTML}{475569}
+\definecolor{Accent}{HTML}{0EA5E9}
+\definecolor{AccentSoft}{HTML}{E0F2FE}
+\definecolor{SuccessSoft}{HTML}{ECFDF5}
+\definecolor{Success}{HTML}{059669}
+\definecolor{WarnSoft}{HTML}{FFFBEB}
+\definecolor{Warn}{HTML}{D97706}
+\definecolor{CodeBg}{HTML}{F1F5F9}
+\definecolor{Line}{HTML}{CBD5E1}
+\color{Ink}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=Panel,
+  citecolor=Panel,
+  urlcolor=Accent,
+  pdftitle={Pouya Cloud — Deployment Guide},
+  pdfauthor={Pouya Cloud}
+}
+
+% ── Section styling ───────────────────────────────────────────────
+\titleformat{\section}
+  {\Large\sffamily\bfseries\color{Ink}}
+  {\color{Accent}\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\large\sffamily\bfseries\color{Ink}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\sffamily\bfseries\color{Subtext}}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+
+% ── Header / footer ───────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{Subtext}Pouya Cloud}
+\fancyhead[R]{\small\sffamily\color{Subtext}Deployment Guide}
+\fancyfoot[C]{\small\sffamily\color{Subtext}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\small\sffamily\color{Subtext}\thepage}
+}
+
+% ── Lists ─────────────────────────────────────────────────────────
+\setlist[itemize]{
+  leftmargin=1.4em, itemsep=0.35em, topsep=0.45em,
+  label=\textcolor{Accent}{\small$\bullet$}
+}
+\setlist[enumerate]{
+  leftmargin=1.5em, itemsep=0.35em, topsep=0.45em
+}
+
+% ── Code blocks ───────────────────────────────────────────────────
+\lstdefinestyle{deploy}{
+  basicstyle=\ttfamily\footnotesize\color{Ink},
+  backgroundcolor=\color{CodeBg},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=none,
+  aboveskip=0pt,
+  belowskip=0pt
+}
+
+\newtcblisting{codeblock}{
+  enhanced,
+  arc=10pt,
+  boxrule=0.55pt,
+  colback=CodeBg,
+  colframe=Line,
+  left=16pt, right=16pt, top=14pt, bottom=14pt,
+  listing only,
+  listing options={style=deploy},
+  before skip=0.9em,
+  after skip=1.1em,
+}
+
+% ── Callout boxes (title = mandatory argument) ─────────────────────
+\tcbset{
+  calloutbox/.style={
+    enhanced,
+    arc=14pt,
+    boxrule=0.55pt,
+    colback=white,
+    coltext=Ink,
+    left=26pt,
+    right=26pt,
+    top=22pt,
+    bottom=24pt,
+    before skip=1.6em,
+    after skip=1.6em,
+    fontupper=\normalsize\sffamily\color{Ink},
+    breakable,
+    borderline west=0pt,
+  },
+  callout tip/.style={
+    colframe=Accent!35,
+    underlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[AccentSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);
+      \end{scope}
+    },
+    overlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[Accent] (frame.south west) rectangle ([xshift=5pt]frame.north east);
+      \end{scope}
+    },
+  },
+  callout warn/.style={
+    colframe=Warn!35,
+    underlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[WarnSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);
+      \end{scope}
+    },
+    overlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[Warn] (frame.south west) rectangle ([xshift=5pt]frame.north east);
+      \end{scope}
+    },
+  },
+  callout ok/.style={
+    colframe=Success!35,
+    underlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[SuccessSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);
+      \end{scope}
+    },
+    overlay={
+      \begin{scope}
+        \clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+        \fill[Success] (frame.south west) rectangle ([xshift=5pt]frame.north east);
+      \end{scope}
+    },
+  },
+}
+
+\newtcolorbox{tipbox}[1]{
+  calloutbox,
+  callout tip,
+  before upper={%
+    {\sffamily\bfseries\large\color{Ink} #1\par}%
+    \vspace{0.9em}%
+  },
+}
+
+\newtcolorbox{warnbox}[1]{
+  calloutbox,
+  callout warn,
+  before upper={%
+    {\sffamily\bfseries\large\color{Ink} #1\par}%
+    \vspace{0.9em}%
+  },
+}
+
+\newtcolorbox{okbox}[1]{
+  calloutbox,
+  callout ok,
+  before upper={%
+    {\sffamily\bfseries\large\color{Ink} #1\par}%
+    \vspace{0.9em}%
+  },
+}
+
+\newcommand{\envvar}[1]{\texttt{\textcolor{Panel}{#1}}}
+\newcommand{\filepath}[1]{\texttt{\textcolor{Panel}{#1}}}
+
+% ── Title block ───────────────────────────────────────────────────
+\newcommand{\maketitlepage}{%
+  \thispagestyle{plain}
+  \vspace*{0.5cm}
+  \begin{center}
+    \begin{tikzpicture}
+      \node[
+        draw=none, fill=Accent, rounded corners=14pt,
+        minimum width=3.2cm, minimum height=3.2cm
+      ] (logo) {\sffamily\bfseries\color{white}\fontsize{28}{28}\selectfont P};
+      \node[below=0.55cm of logo, font=\sffamily\bfseries\fontsize{26}{30}\selectfont]
+        {Pouya Cloud};
+      \node[below=0.35cm of logo, yshift=-1.1cm,
+        font=\sffamily\color{Subtext}\large] {Deployment Guide};
+      \node[below=0.2cm of logo, yshift=-1.85cm,
+        font=\small\sffamily\color{Subtext}] {Version 1.1 · \today};
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{1.2cm}
+  \noindent
+  \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{Subtext}}l >{\color{Ink}}X@{}}
+    Audience & Developers, DevOps, platform engineers \\
+    Stack & Node.js · Express 5 · Next.js 15 · SQLite · Qdrant (optional) \\
+    Related & \filepath{README.md} · \filepath{docs/reference/DATABASES.md} \\
+  \end{tabularx}
+
+  \vspace{0.8cm}
+  {\color{Line}\noindent\rule{\linewidth}{0.6pt}}
+  \vspace{0.4cm}
+  \color{Ink}% reset body text — do not leave \color{Line} active
+}
+
+\begin{document}
+\color{Ink}
+
+\maketitlepage
+\tableofcontents
+\newpage
+\color{Ink}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Executive summary}
+
+\textbf{Pouya Cloud} is a hybrid intelligent marketplace composed of two runtime services:
+
+\begin{itemize}
+  \item \textbf{Web} — Next.js 15 (RTL Persian UI) on port \textbf{3000}
+  \item \textbf{API} — Express 5 on port \textbf{4000}
+\end{itemize}
+
+Persistent data lives in \textbf{four SQLite files}. Semantic search uses on-device neural embeddings (Xenova). \textbf{Qdrant} is optional for scaled approximate nearest-neighbor (ANN) search.
+
+\begin{okbox}{Production recommendation}
+Use a \textbf{single public domain} (e.g.\ \texttt{https://shop.example.com}) with \textbf{Nginx} in front.
+Next.js \textbf{rewrites} \filepath{/api/*} to Express on \filepath{127.0.0.1:4000} so HttpOnly cookies work without cross-origin issues.
+\end{okbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Deployment architecture}
+
+\subsection{Request flow}
+
+Figure~\ref{fig:arch} shows the recommended production topology. All external traffic terminates at Nginx; the API is never exposed directly to the internet.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.85cm and 1.6cm,
+    layer/.style={
+      draw=Line, rounded corners=10pt, fill=white,
+      minimum height=1.05cm, inner sep=10pt,
+      font=\small\sffamily, align=center,
+      drop shadow={opacity=0.06, shadow xshift=0pt, shadow yshift=-2pt}
+    },
+    edge/.style={-{Stealth[length=2.4mm]}, thick, draw=Muted!70},
+    dashededge/.style={-{Stealth[length=2.4mm]}, thick, draw=Accent!70, dashed},
+    store/.style={
+      draw=Accent!40, rounded corners=10pt, fill=AccentSoft,
+      minimum height=0.95cm, inner sep=8pt,
+      font=\scriptsize\sffamily, align=center
+    },
+    group/.style={
+      draw=Line, dashed, rounded corners=14pt,
+      inner sep=16pt, fill=CodeBg
+    }
+  ]
+    % Row 1
+    \node[layer, minimum width=7.2cm] (browser) {Browser / Client};
+
+    % Row 2
+    \node[layer, minimum width=7.2cm, below=of browser] (nginx)
+      {Nginx · TLS · \texttt{:443}};
+
+    % Row 3
+    \node[layer, minimum width=7.2cm, below=of nginx] (web)
+      {Next.js · \texttt{:3000}};
+
+    % Row 4 — API beside web flow
+    \node[layer, minimum width=5.4cm, below=1.2cm of web] (api)
+      {Express API · \texttt{:4000}};
+
+    % Row 5 — data stores
+    \node[store, minimum width=3.5cm, below left=1.1cm and 0.2cm of api] (sqlite)
+      {SQLite\\4 databases};
+    \node[store, minimum width=3.5cm, below=1.1cm of api] (qdrant)
+      {Qdrant\\optional};
+    \node[store, minimum width=3.5cm, below right=1.1cm and 0.2cm of api] (sms)
+      {Melipayamak\\SMS OTP};
+
+    % Arrows — vertical spine
+    \draw[edge] (browser) -- (nginx);
+    \draw[edge] (nginx) -- (web);
+    \draw[dashededge] (web.south) ++(0,-0.15) -| node[near start, above, font=\scriptsize\sffamily\color{Muted}] {rewrite \filepath{/api}} (api.north);
+
+    % API to dependencies
+    \draw[edge] (api.south west) ++(0.1,0) -| (sqlite.north);
+    \draw[edge] (api) -- (qdrant);
+    \draw[edge] (api.south east) ++(-0.1,0) -| (sms.north);
+
+    % Background group for backend
+    \begin{scope}[on background layer]
+      \node[group, fit=(api) (sqlite) (qdrant) (sms), label={[font=\scriptsize\sffamily\color{Muted}]above right:Backend zone}] {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Recommended production topology — single origin, internal API.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Cookie model}
+
+\begin{table}[htbp]
+  \centering
+  \small\sffamily
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Cookie} & \textbf{Purpose} & \textbf{Max age} \\
+    \midrule
+    \texttt{pc\_sid}   & Guest session        & 180 days \\
+    \texttt{pc\_token} & User JWT           & 30 days  \\
+    \texttt{pc\_admin} & Staff JWT          & 7 days   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+When \envvar{NODE\_ENV=production}, cookies are marked \textbf{Secure} and \textbf{HttpOnly} with \textbf{SameSite=Lax}.
+
+\begin{warnbox}{Do not call the API directly from the browser}
+In development, \texttt{localhost:3000} and \texttt{127.0.0.1:4000} are different sites.
+SameSite=Lax cookies will not attach. Always browse via \texttt{http://localhost:3000};
+Next.js proxies \filepath{/api} to the backend.
+\end{warnbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Prerequisites}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \sffamily\textbf{Component} & \sffamily\textbf{Requirement} \\
+    \midrule
+    Node.js & 20 LTS or newer (22 recommended) \\
+    npm & Bundled with Node \\
+    Docker & Only if using Qdrant (\filepath{docker-compose.yml}) \\
+    Nginx + Certbot & Production TLS termination \\
+    Process manager & \texttt{systemd} or PM2 \\
+    Memory & 2 GB minimum; 4 GB+ for neural embedder warm-up \\
+    Disk & SQLite files + Xenova model cache + logs \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Local development}
+
+\subsection{Install and run}
+
+\begin{codeblock}
+git clone <REPO_URL> pouya-cloud
+cd pouya-cloud
+
+# API
+cd backend
+npm install --registry https://registry.npmjs.org/
+cp .env.example .env
+npm run setup          # prisma generate + db push (all 4 schemas)
+npm run dev            # → http://localhost:4000
+
+# Web (new terminal)
+cd ../frontend
+npm install --registry https://registry.npmjs.org/
+npm run dev            # → http://localhost:3000
+\end{codeblock}
+
+\subsection{Health checks}
+
+\begin{codeblock}
+curl http://localhost:4000/health
+# {"ok":true,"service":"pouya-cloud-api","databases":["users","catalog","external","orders"]}
+
+curl -I http://localhost:3000/shop
+# HTTP/1.1 200
+\end{codeblock}
+
+\subsection{OTP in development}
+
+\begin{itemize}
+  \item Set \envvar{OTP\_EXPOSE\_DEV\_CODE=true} to return the code in API responses (\textbf{never in production}).
+  \item Without Melipayamak credentials, SMS OTP is logged to the API console.
+  \item Email OTP is currently a console stub.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Environment variables}
+
+\subsection{Backend (\filepath{backend/.env})}
+
+\subsubsection{Core}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Default} & \textbf{Description} \\
+    \midrule
+    \envvar{NODE\_ENV} & \texttt{development} & Set to \texttt{production} on live servers \\
+    \envvar{PORT} & \texttt{4000} & API listen port \\
+    \envvar{JWT\_SECRET} & — & \textbf{Required in production} — long random string \\
+    \envvar{FRONTEND\_ORIGIN} & localhost origins & Comma-separated CORS allow-list \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Four SQLite databases}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Default path (relative to schema)} \\
+    \midrule
+    \envvar{USERS\_DATABASE\_URL}    & \texttt{file:../data/users.db} \\
+    \envvar{CATALOG\_DATABASE\_URL}  & \texttt{file:../data/catalog.db} \\
+    \envvar{EXTERNAL\_DATABASE\_URL} & \texttt{file:../data/external.db} \\
+    \envvar{ORDERS\_DATABASE\_URL}   & \texttt{file:../data/orders.db} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent
+Setup command: \texttt{npm run db:setup}.
+One-time migration from the legacy monolith: \texttt{npm run db:split}.
+
+\subsubsection{SMS (Melipayamak)}
+
+Required for phone OTP in production.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Description} \\
+    \midrule
+    \envvar{MELIPAYAMAK\_USERNAME} & Panel username \\
+    \envvar{MELIPAYAMAK\_PASSWORD} & API password \\
+    \envvar{MELIPAYAMAK\_BODY\_ID}  & OTP pattern id (\texttt{sendByBaseNumber}) \\
+    \envvar{MELIPAYAMAK\_FROM}      & Dedicated sender line (alternative) \\
+    \envvar{MELIPAYAMAK\_OTP\_TEXT} & Template with \texttt{\{code\}} placeholder \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Embeddings \& vectors}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Default} & \textbf{Description} \\
+    \midrule
+    \envvar{EMBED\_BACKEND} & \texttt{neural} & \texttt{neural} or \texttt{hash} \\
+    \envvar{LOCAL\_NEURAL\_EMBED\_MODEL} & Xenova model id & Downloaded on first boot \\
+    \envvar{VECTOR\_STORE} & \texttt{sqlite} & \texttt{sqlite} or \texttt{qdrant} \\
+    \envvar{QDRANT\_URL} & \texttt{6333} & Qdrant REST endpoint \\
+    \envvar{QDRANT\_COLLECTION} & \texttt{pouya\_products} & Collection name \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Frontend (\filepath{frontend/.env.local})}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Description} \\
+    \midrule
+    \envvar{API\_PROXY\_TARGET} & Internal API URL for Next.js rewrites, e.g.\ \texttt{http://127.0.0.1:4000} \\
+    \envvar{NEXT\_PUBLIC\_API\_URL} & Server-side / scripts only; browser uses same-origin \filepath{/api} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Database setup}
+
+\subsection{Layout}
+
+\begin{codeblock}
+backend/data/
+  users.db      buyers, staff, sellers, OTP, sessions
+  catalog.db    owned products, reviews, Q&A
+  external.db   crawled / external offers
+  orders.db     orders and custom order requests
+\end{codeblock}
+
+\subsection{Commands}
+
+\begin{codeblock}
+cd backend
+npm run db:setup     # generate + push all four Prisma schemas
+npm run db:split     # one-time copy from legacy dev.db
+\end{codeblock}
+
+\subsection{Backup}
+
+\begin{codeblock}
+# Prefer a quiet window or stop the API for a consistent snapshot
+tar -czf pouya-db-$(date +%F).tar.gz -C backend/data .
+\end{codeblock}
+
+\begin{warnbox}{SQLite concurrency}
+SQLite serializes writers. For high write traffic, plan a PostgreSQL migration or read replicas as a future step.
+\end{warnbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Qdrant (optional)}
+
+\begin{codeblock}
+# From repo root
+docker compose up -d qdrant
+curl http://127.0.0.1:6333/healthz
+\end{codeblock}
+
+Set in \filepath{backend/.env}:
+
+\begin{codeblock}
+VECTOR_STORE=qdrant
+QDRANT_URL=http://127.0.0.1:6333
+\end{codeblock}
+
+Sync vectors:
+
+\begin{codeblock}
+cd backend
+npm run vectors:sync
+\end{codeblock}
+
+If Qdrant is unreachable at boot, the API automatically falls back to SQLite-stored vectors.
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Production deployment (VPS)}
+
+\subsection{Checklist}
+
+\begin{enumerate}
+  \item Ubuntu 22.04+ (or similar) with Node 20+
+  \item Clone to \filepath{/var/www/pouya-cloud}
+  \item Configure \filepath{backend/.env} for production
+  \item Run \texttt{npm run db:setup}
+  \item Build frontend: \texttt{npm run build}
+  \item Register \texttt{systemd} units for API + web
+  \item Configure Nginx + Let's Encrypt
+  \item Firewall: expose 22, 80, 443 only — keep 4000 on localhost
+\end{enumerate}
+
+\subsection{Build frontend}
+
+\begin{codeblock}
+cd /var/www/pouya-cloud/frontend
+echo 'API_PROXY_TARGET=http://127.0.0.1:4000' > .env.local
+npm ci --registry https://registry.npmjs.org/
+npm run build
+\end{codeblock}
+
+Set in \filepath{backend/.env}:
+
+\begin{codeblock}
+NODE_ENV=production
+FRONTEND_ORIGIN=https://shop.example.com
+JWT_SECRET=<long-random-secret>
+OTP_EXPOSE_DEV_CODE=false
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{systemd services}
+
+\subsection{API unit}
+
+\begin{codeblock}
+# /etc/systemd/system/pouya-api.service
+[Unit]
+Description=Pouya Cloud API
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/pouya-cloud/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+\end{codeblock}
+
+\subsection{Web unit}
+
+\begin{codeblock}
+# /etc/systemd/system/pouya-web.service
+[Unit]
+Description=Pouya Cloud Web (Next.js)
+After=network.target pouya-api.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/pouya-cloud/frontend
+Environment=NODE_ENV=production
+Environment=API_PROXY_TARGET=http://127.0.0.1:4000
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+\end{codeblock}
+
+\begin{codeblock}
+sudo systemctl daemon-reload
+sudo systemctl enable --now pouya-api pouya-web
+sudo systemctl status pouya-api pouya-web
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Nginx \& TLS}
+
+\begin{codeblock}
+# /etc/nginx/sites-available/pouya-cloud
+server {
+    listen 80;
+    server_name shop.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name shop.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/shop.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/shop.example.com/privkey.pem;
+
+    client_max_body_size 2m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+\end{codeblock}
+
+\begin{codeblock}
+sudo certbot --nginx -d shop.example.com
+sudo nginx -t && sudo systemctl reload nginx
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Security checklist}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{@{}c X@{}}
+    \toprule
+    & \sffamily\textbf{Action} \\
+    \midrule
+    $\checkmark$ & Rotate \envvar{JWT\_SECRET} before go-live \\
+    $\checkmark$ & Set \envvar{NODE\_ENV=production} \\
+    $\checkmark$ & Change all seeded staff passwords \\
+    $\checkmark$ & Keep \envvar{OTP\_EXPOSE\_DEV\_CODE=false} \\
+    $\checkmark$ & Configure Melipayamak for SMS \\
+    $\checkmark$ & Enable HTTPS; block port 4000 externally \\
+    $\checkmark$ & Restrict \envvar{FRONTEND\_ORIGIN} to your domain \\
+    $\checkmark$ & Schedule SQLite backups \\
+    $\checkmark$ & Enable log rotation \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Troubleshooting}
+
+\begin{description}[
+  style=snext,
+  font=\sffamily\bfseries,
+  labelsep=0.6em,
+  leftmargin=0pt,
+  itemsep=0.9em
+]
+  \item[Login cookies not sticking]
+  Ensure the browser uses a single origin. Check \envvar{FRONTEND\_ORIGIN}.
+  Do not mix \texttt{localhost} and \texttt{127.0.0.1} in development.
+
+  \item[Phone OTP returns 503]
+  Melipayamak credentials are missing in production (\filepath{delivery.js}).
+
+  \item[Qdrant unreachable]
+  Run \texttt{docker compose up -d qdrant} or set \envvar{VECTOR\_STORE=sqlite}.
+
+  \item[Slow first search]
+  The Xenova model downloads and warms on first boot (1–3 minutes).
+
+  \item[Prisma schema errors]
+  Re-run \texttt{npm run db:setup} after pulling schema changes.
+\end{description}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Rolling updates}
+
+\begin{codeblock}
+cd /var/www/pouya-cloud
+git pull
+
+cd backend
+npm ci --registry https://registry.npmjs.org/
+npm run db:setup
+npm run vectors:sync    # if using Qdrant
+
+cd ../frontend
+npm ci --registry https://registry.npmjs.org/
+npm run build
+
+sudo systemctl restart pouya-api pouya-web
+curl -s http://127.0.0.1:4000/health
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Post-deploy verification}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}c X@{}}
+    \toprule
+    & \sffamily\textbf{Test} \\
+    \midrule
+    $\square$ & \filepath{GET /health} returns \texttt{ok: true} \\
+    $\square$ & OTP login with a real phone number \\
+    $\square$ & Guest browse + add to cart \\
+    $\square$ & Place order with complete profile \\
+    $\square$ & Staff login at \filepath{/staff/login} \\
+    $\square$ & Smart search returns products \\
+    $\square$ & Automated SQLite backup confirmed \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Repository layout}
+
+\begin{codeblock}
+pouya-cloud/
+├── backend/
+│   ├── .env                 secrets — never commit
+│   ├── data/*.db              persistent SQLite files
+│   ├── src/index.js           API entry point
+│   └── prisma/
+│       ├── users/schema.prisma
+│       ├── catalog/schema.prisma
+│       ├── external/schema.prisma
+│       └── orders/schema.prisma
+├── frontend/
+│   ├── .env.local             API_PROXY_TARGET
+│   └── next.config.mjs        /api rewrite rules
+├── docker-compose.yml         Qdrant service
+├── docs/
+│   ├── architecture/          phase 0/1 design docs
+│   ├── reference/             DATABASES.md, ROLES_AND_PERMISSIONS.md
+│   ├── deployment/            this guide
+│   └── reports/internship/    internship report
+\end{codeblock}
+
+\vfill
+\begin{center}
+  {\small\sffamily\color{Subtext}
+    Pouya Cloud · Deployment Guide v1.1 · \today
+  }
+\end{center}
+
+\end{document}

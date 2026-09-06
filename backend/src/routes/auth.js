@@ -7,17 +7,17 @@ import {
   consumeOtp,
   normalizeEmail,
   normalizePhone,
-} from "../services/otp.js";
-import { findOrCreateUserByDestination } from "../services/merge.js";
+} from "../services/auth/otp.js";
+import { findOrCreateUserByDestination } from "../services/auth/merge.js";
 import { prisma } from "../db.js";
 import { clearAuthCookie } from "../config/cookies.js";
 import { revokeSessionByJti } from "../middleware/auth.js";
-import { logAuth } from "../services/authLog.js";
+import { logAuth } from "../services/auth/authLog.js";
 import {
   establishAuthSession,
   publicProfile,
   publicUser,
-} from "../services/session.js";
+} from "../services/auth/session.js";
 
 const router = Router();
 

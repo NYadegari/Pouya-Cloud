@@ -22,6 +22,7 @@ export const prisma = {
   alert: usersDb.alert,
   admin: usersDb.admin,
   seller: usersDb.seller,
+  sellerApplication: usersDb.sellerApplication,
 
   product: catalogDb.product,
   productReview: catalogDb.productReview,

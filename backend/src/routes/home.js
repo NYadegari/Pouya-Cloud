@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { buildHomeRecommendations } from "../services/recommendations.js";
+import { buildHomeRecommendations } from "../services/rag/recommendations.js";
 
 const router = Router();
 

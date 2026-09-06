@@ -7,7 +7,7 @@ import {
   roleHasPermission,
   serializeStaff,
   STAFF_ROLES,
-} from "../services/permissions.js";
+} from "../services/staff/permissions.js";
 
 const secret = () =>
   new TextEncoder().encode(

@@ -44,6 +44,8 @@ export type Product = {
   category?: string | null;
   categoryLabel?: string | null;
   brand?: string | null;
+  sellerId?: string | null;
+  seller?: { id: string; name: string; slug: string } | null;
 };
 
 export type Category = {

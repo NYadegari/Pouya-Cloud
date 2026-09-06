@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listSearchableProducts } from "../services/catalogStore.js";
+import { listSearchableProducts } from "../services/catalog/catalogStore.js";
 
 const router = Router();
 

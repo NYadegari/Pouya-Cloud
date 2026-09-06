@@ -1,0 +1,11 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.listing
+*.fdb_latexmk
+*.fls
+*.xdv
+*.synctex.gz
+missfont.log

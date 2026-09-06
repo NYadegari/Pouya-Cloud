@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { hashOtp, normalizeEmail, normalizePhone } from "../src/services/otp.js";
+import { hashOtp, normalizeEmail, normalizePhone } from "../src/services/auth/otp.js";
 import {
   findOrCreateUserByDestination,
   mergeGuestIntoUser,
-} from "../src/services/merge.js";
+} from "../src/services/auth/merge.js";
 import { prisma } from "../src/db.js";
 import { randomUUID } from "crypto";
 

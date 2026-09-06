@@ -6,8 +6,9 @@ import morgan from "morgan";
 import { guestSession } from "./middleware/guestSession.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { optionalAdmin, ensureAdminSeed } from "./middleware/adminAuth.js";
-import { ensureCatalogSeed } from "./services/seed.js";
-import { ensureProductEmbeddings, warmVectorStore } from "./services/embeddingService.js";
+import { ensureCatalogSeed } from "./services/catalog/seed.js";
+import { ensureDemoMarketplace } from "./services/staff/demoMarketplace.js";
+import { ensureProductEmbeddings, warmVectorStore } from "./services/rag/embeddingService.js";
 import authRoutes from "./routes/auth.js";
 import meRoutes from "./routes/me.js";
 import eventsRoutes from "./routes/events.js";
@@ -105,6 +106,17 @@ async function boot() {
     }
   } catch (err) {
     console.error("Admin seed failed:", err.message);
+  }
+
+  try {
+    const demo = await ensureDemoMarketplace();
+    if (demo.seeded) {
+      console.log(
+        `Demo marketplace: shops=${demo.shops?.length || 0}, staff+=${demo.createdStaff?.length || 0}, products linked=${demo.attribution?.updated || 0}, social=${JSON.stringify(demo.social)}`
+      );
+    }
+  } catch (err) {
+    console.error("Demo marketplace seed failed:", err.message);
   }
 
   try {

@@ -5,7 +5,7 @@ import { requireAuth } from "../middleware/auth.js";
 import {
   assertAlertAccess,
   publicAlert,
-} from "../services/alerts.js";
+} from "../services/alerts/alerts.js";
 
 const router = Router();
 

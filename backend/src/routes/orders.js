@@ -2,38 +2,24 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
+import { getProfileCompleteness } from "../services/auth/profile.js";
+import {
+  PLATFORM_ORDER_STATUSES,
+  ORDER_STATUS_META,
+  buildOrderTimeline,
+  orderStatusLabel,
+  orderStatusDescription,
+  canPayOrder,
+  canCancelOrder,
+  canonicalOrderStatus,
+  allowedAdminOrderStatuses,
+} from "../services/orders/orderLifecycle.js";
 
 const router = Router();
 
-export const ORDER_STATUSES = [
-  "pending",
-  "confirmed",
-  "fulfilled",
-  "cancelled",
-];
-
-export const ORDER_STATUS_META = {
-  pending: {
-    label: "در انتظار تأیید",
-    step: 1,
-    description: "سفارش ثبت شد و منتظر بررسی است.",
-  },
-  confirmed: {
-    label: "تأیید شده",
-    step: 2,
-    description: "سفارش تأیید شد و در حال آماده‌سازی است.",
-  },
-  fulfilled: {
-    label: "تحویل / تکمیل",
-    step: 3,
-    description: "سفارش تکمیل یا ارسال شده است.",
-  },
-  cancelled: {
-    label: "لغو شده",
-    step: -1,
-    description: "این سفارش لغو شده است.",
-  },
-};
+/** @deprecated use PLATFORM_ORDER_STATUSES — kept for admin import compat */
+export const ORDER_STATUSES = PLATFORM_ORDER_STATUSES;
+export { ORDER_STATUS_META };
 
 const createOrderSchema = z.object({
   items: z
@@ -60,40 +46,42 @@ function parseColorVariants(raw) {
 }
 
 function serializeOrder(order) {
-  const meta = ORDER_STATUS_META[order.status] || {
-    label: order.status,
-    step: 0,
-    description: "",
-  };
-  const timeline = ["pending", "confirmed", "fulfilled"].map((key) => {
-    const m = ORDER_STATUS_META[key];
-    const currentStep = meta.step;
-    let state = "upcoming";
-    if (order.status === "cancelled") {
-      state = key === "pending" ? "done" : "skipped";
-    } else if (currentStep > m.step) state = "done";
-    else if (currentStep === m.step) state = "current";
-    return { key, label: m.label, state };
-  });
-
   return {
     id: order.id,
     status: order.status,
-    statusLabel: meta.label,
-    statusDescription: meta.description,
-    timeline,
+    canonicalStatus: canonicalOrderStatus(order.status),
+    statusLabel: orderStatusLabel(order.status),
+    statusDescription: orderStatusDescription(order.status),
+    timeline: buildOrderTimeline(order.status),
+    allowedAdminStatuses: allowedAdminOrderStatuses(order.status),
     total: order.total,
     currency: order.currency,
     items: JSON.parse(order.items || "[]"),
     note: order.note,
+    canPay: canPayOrder(order.status),
+    canCancel: canCancelOrder(order.status),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
 }
 
-/** Place order for owned in-stock products — auth required */
+function assertCheckoutProfile(user) {
+  const completeness = getProfileCompleteness(user);
+  if (!completeness.complete) {
+    const err = new Error(
+      "برای ثبت سفارش، اول آدرس و اطلاعات حساب را کامل کنید."
+    );
+    err.status = 400;
+    err.code = "PROFILE_INCOMPLETE";
+    err.details = completeness;
+    throw err;
+  }
+}
+
+/** Place cart order — starts at pending_approval (platform must approve before pay) */
 router.post("/", requireAuth, async (req, res, next) => {
   try {
+    assertCheckoutProfile(req.user);
     const body = createOrderSchema.parse(req.body);
     const productIds = body.items.map((i) => i.productId);
     const products = await prisma.product.findMany({
@@ -106,12 +94,14 @@ router.post("/", requireAuth, async (req, res, next) => {
     for (const item of body.items) {
       const product = byId[item.productId];
       if (!product) {
-        const err = new Error(`Product not found: ${item.productId}`);
+        const err = new Error(`کالا پیدا نشد: ${item.productId}`);
         err.status = 404;
         throw err;
       }
       if (product.source !== "owned") {
-        const err = new Error(`Only owned products can be ordered: ${product.slug}`);
+        const err = new Error(
+          `فقط کالای موجودی خودی قابل خرید است: ${product.slug}`
+        );
         err.status = 400;
         throw err;
       }
@@ -126,7 +116,7 @@ router.post("/", requireAuth, async (req, res, next) => {
         : Boolean(product.inStock);
       if (!inStock) {
         const err = new Error(
-          `Out of stock: ${product.title}${variant ? ` (${variant.name})` : ""}`
+          `ناموجود: ${product.title}${variant ? ` (${variant.name})` : ""}`
         );
         err.status = 400;
         throw err;
@@ -146,6 +136,7 @@ router.post("/", requireAuth, async (req, res, next) => {
         lineTotal,
         category: product.category,
         brand: product.brand,
+        sellerId: product.sellerId || null,
         variantId: variant?.id || item.variantId || null,
         colorName: variant?.name || item.colorName || null,
         colorHex: variant?.hex || null,
@@ -155,7 +146,7 @@ router.post("/", requireAuth, async (req, res, next) => {
     const order = await prisma.order.create({
       data: {
         userId: req.user.id,
-        status: "pending",
+        status: "pending_approval",
         total,
         currency: "IRT",
         items: JSON.stringify(lineItems),
@@ -190,7 +181,39 @@ router.get("/", requireAuth, async (req, res, next) => {
   }
 });
 
-/** User cancels a pending order */
+/** Mock payment — only after platform approval (awaiting_payment → shipping) */
+router.post("/:id/pay", requireAuth, async (req, res, next) => {
+  try {
+    assertCheckoutProfile(req.user);
+    const order = await prisma.order.findFirst({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+    if (!order) {
+      const err = new Error("سفارش پیدا نشد");
+      err.status = 404;
+      throw err;
+    }
+    if (!canPayOrder(order.status)) {
+      const err = new Error(
+        "پرداخت فقط بعد از تأیید سفارش توسط اپراتور / ادمین ممکن است"
+      );
+      err.status = 400;
+      throw err;
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: { status: "shipping" },
+    });
+    res.json({
+      ok: true,
+      order: serializeOrder(updated),
+      payment: { method: "mock", paidAt: new Date().toISOString() },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post("/:id/cancel", requireAuth, async (req, res, next) => {
   try {
     const order = await prisma.order.findFirst({
@@ -201,8 +224,8 @@ router.post("/:id/cancel", requireAuth, async (req, res, next) => {
       err.status = 404;
       throw err;
     }
-    if (order.status !== "pending") {
-      const err = new Error("فقط سفارش‌های در انتظار تأیید قابل لغو هستند");
+    if (!canCancelOrder(order.status)) {
+      const err = new Error("این سفارش دیگر قابل لغو نیست");
       err.status = 400;
       throw err;
     }
@@ -222,7 +245,7 @@ router.get("/:id", requireAuth, async (req, res, next) => {
       where: { id: req.params.id, userId: req.user.id },
     });
     if (!order) {
-      const err = new Error("Order not found");
+      const err = new Error("سفارش پیدا نشد");
       err.status = 404;
       throw err;
     }

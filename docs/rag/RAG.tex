@@ -1,0 +1,691 @@
+% !TEX program = xelatex
+% Pouya Cloud — RAG / Smart Search Guide
+% Compile: cd docs/rag && xelatex RAG.tex && xelatex RAG.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{persian}
+
+\setmainfont{Helvetica Neue}[
+  Ligatures = TeX,
+  UprightFont = *,
+  BoldFont = * Bold,
+  ItalicFont = * Italic,
+  BoldItalicFont = * Bold Italic,
+]
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}[Scale=0.88]
+\newfontfamily\persianfont{Geeza Pro}[
+  Script=Arabic,
+  BoldFont = Geeza Pro Bold,
+  Scale = 1.05,
+]
+\newfontfamily\arabicfont{Geeza Pro}[
+  Script=Arabic,
+  BoldFont = Geeza Pro Bold,
+  Scale = 1.05,
+]
+\newfontfamily\arabicfontsf{Geeza Pro}[
+  Script=Arabic,
+  BoldFont = Geeza Pro Bold,
+  Scale = 1.05,
+]
+\newcommand{\pfa}[1]{{\foreignlanguage{persian}{#1}}}
+
+\usepackage[
+  top=2.4cm, bottom=2.2cm,
+  left=2.6cm, right=2.6cm,
+  headheight=26pt
+]{geometry}
+
+\usepackage{setspace}
+\setstretch{1.32}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{skins, breakable, listings}
+
+\definecolor{Ink}{HTML}{0E1628}
+\definecolor{Panel}{HTML}{1E293B}
+\definecolor{Subtext}{HTML}{334155}
+\definecolor{Muted}{HTML}{475569}
+\definecolor{Accent}{HTML}{0EA5E9}
+\definecolor{AccentSoft}{HTML}{E0F2FE}
+\definecolor{SuccessSoft}{HTML}{ECFDF5}
+\definecolor{Success}{HTML}{059669}
+\definecolor{WarnSoft}{HTML}{FFFBEB}
+\definecolor{Warn}{HTML}{D97706}
+\definecolor{CodeBg}{HTML}{F1F5F9}
+\definecolor{Line}{HTML}{CBD5E1}
+\color{Ink}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=Panel,
+  citecolor=Panel,
+  urlcolor=Accent,
+  pdftitle={Pouya Cloud — RAG Guide},
+  pdfauthor={Pouya Cloud}
+}
+
+\titleformat{\section}{\Large\sffamily\bfseries\color{Ink}}{\color{Accent}\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{Ink}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\sffamily\bfseries\color{Subtext}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{Subtext}Pouya Cloud}
+\fancyhead[R]{\small\sffamily\color{Subtext}RAG \& Smart Search}
+\fancyfoot[C]{\small\sffamily\color{Subtext}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\sffamily\color{Subtext}\thepage}}
+
+\setlist[itemize]{leftmargin=1.4em, itemsep=0.35em, topsep=0.45em, label=\textcolor{Accent}{\small$\bullet$}}
+\setlist[enumerate]{leftmargin=1.5em, itemsep=0.35em, topsep=0.45em}
+
+\lstdefinestyle{ragcode}{
+  basicstyle=\ttfamily\footnotesize\color{Ink},
+  breaklines=true, columns=fullflexible, keepspaces=true, frame=none
+}
+\newtcblisting{codeblock}{
+  enhanced, arc=10pt, boxrule=0.55pt, colback=CodeBg, colframe=Line,
+  left=16pt, right=16pt, top=14pt, bottom=14pt,
+  listing only, listing options={style=ragcode},
+  before skip=0.9em, after skip=1.1em
+}
+
+\tcbset{
+  calloutbox/.style={
+    enhanced, arc=14pt, boxrule=0.55pt, colback=white, coltext=Ink,
+    left=26pt, right=26pt, top=22pt, bottom=24pt,
+    before skip=1.6em, after skip=1.6em,
+    fontupper=\normalsize\sffamily\color{Ink}, breakable, borderline west=0pt
+  },
+  callout tip/.style={
+    colframe=Accent!35,
+    underlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[AccentSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);\end{scope}},
+    overlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[Accent] (frame.south west) rectangle ([xshift=5pt]frame.north east);\end{scope}}
+  },
+  callout warn/.style={
+    colframe=Warn!35,
+    underlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[WarnSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);\end{scope}},
+    overlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[Warn] (frame.south west) rectangle ([xshift=5pt]frame.north east);\end{scope}}
+  },
+  callout ok/.style={
+    colframe=Success!35,
+    underlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[SuccessSoft] ([xshift=5pt]frame.south west) rectangle (frame.north east);\end{scope}},
+    overlay={\begin{scope}\clip[rounded corners=14pt] (frame.south west) rectangle (frame.north east);
+      \fill[Success] (frame.south west) rectangle ([xshift=5pt]frame.north east);\end{scope}}
+  }
+}
+\newtcolorbox{tipbox}[1]{calloutbox,callout tip,before upper={{\sffamily\bfseries\large\color{Ink} #1\par}\vspace{0.9em}}}
+\newtcolorbox{warnbox}[1]{calloutbox,callout warn,before upper={{\sffamily\bfseries\large\color{Ink} #1\par}\vspace{0.9em}}}
+\newtcolorbox{okbox}[1]{calloutbox,callout ok,before upper={{\sffamily\bfseries\large\color{Ink} #1\par}\vspace{0.9em}}}
+
+\newcommand{\envvar}[1]{\texttt{\textcolor{Panel}{#1}}}
+\newcommand{\filepath}[1]{\texttt{\textcolor{Panel}{#1}}}
+\newcommand{\arr}{$\rightarrow$}
+
+\begin{document}
+\color{Ink}
+
+% ── Title ─────────────────────────────────────────────────────────
+\thispagestyle{plain}
+\vspace*{0.5cm}
+\begin{center}
+  \begin{tikzpicture}
+    \node[draw=none, fill=Accent, rounded corners=14pt, minimum width=3.2cm, minimum height=3.2cm] (logo)
+      {\sffamily\bfseries\color{white}\fontsize{28}{28}\selectfont P};
+    \node[below=0.55cm of logo, font=\sffamily\bfseries\fontsize{26}{30}\selectfont] {Pouya Cloud};
+    \node[below=0.35cm of logo, yshift=-1.1cm, font=\sffamily\color{Subtext}\large] {RAG \& Smart Search};
+    \node[below=0.2cm of logo, yshift=-1.85cm, font=\small\sffamily\color{Subtext}] {Version 1.0 · \today};
+  \end{tikzpicture}
+\end{center}
+\vspace{1cm}
+\noindent
+\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{Subtext}}l >{\color{Ink}}X@{}}
+Scope & End-to-end retrieval pipeline for Persian/English product search \\
+Entry point & \filepath{backend/src/services/ragSearch.js} \arr{} \filepath{ragSearch()} \\
+API & \filepath{GET /api/catalog/smart-search} · \filepath{GET /api/catalog/search?mode=smart} \\
+Related & \filepath{docs/reference/DATABASES.md} · \filepath{docs/deployment/DEPLOYMENT.pdf} \\
+\end{tabularx}
+\vspace{0.8cm}
+{\color{Line}\noindent\rule{\linewidth}{0.6pt}}
+\vspace{0.4cm}
+
+\tableofcontents
+\newpage
+\color{Ink}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Executive summary}
+
+Pouya Cloud implements a \textbf{hybrid RAG-style smart search} for a bilingual (Persian/English) product catalog.
+The pipeline is:
+
+\begin{enumerate}
+  \item \textbf{Understand} the query (rules + optional LLM + semantic prototypes)
+  \item \textbf{Embed} a rewritten query string
+  \item \textbf{Retrieve} similar products from a vector index
+  \item \textbf{Re-rank} with business rules (owned in-stock first, price filters, soft boosts)
+  \item \textbf{Respond} with a short Persian summary grounded in top product titles
+\end{enumerate}
+
+\begin{warnbox}{No model fine-tuning}
+This system does \textbf{not} fine-tune embedding or chat models on Pouya Cloud data.
+Adaptation uses \textbf{pre-trained models}, \textbf{hand-crafted Persian rules}, \textbf{category/brand prototypes}, and \textbf{template answers}.
+Optional cloud LLM (\texttt{gpt-4o-mini}) performs \textbf{zero-shot intent parsing} only when \envvar{OPENAI\_API\_KEY} is set.
+\end{warnbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{What we built}
+
+\subsection{Design goals}
+
+\begin{itemize}
+  \item Natural-language shop queries: ``\pfa{مک‌بوک ایر دانشجویی زیر ۸۰ میلیون}''
+  \item Works \textbf{offline/on-device} by default (no API quota for embeddings)
+  \item Graceful degradation at every layer (OpenAI \arr{} neural \arr{} hash; Qdrant \arr{} SQLite scan)
+  \item Grounded answers: response text cites real retrieved product titles
+  \item Hybrid ranking: vectors + metadata filters + marketplace business rules
+\end{itemize}
+
+\subsection{What is \emph{not} included}
+
+\begin{itemize}
+  \item Multi-turn chat memory inside the RAG endpoint
+  \item LLM-generated prose answers (templates only)
+  \item Fine-tuning or custom training loops
+  \item LangChain / LlamaIndex orchestration layers
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Pipeline architecture}
+
+Figure~\ref{fig:pipeline} shows the full request path from the shop UI to the JSON response.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.65cm,
+    stage/.style={
+      draw=Line, rounded corners=10pt, fill=white,
+      minimum width=6.8cm, minimum height=0.95cm,
+      font=\small\sffamily, align=center, inner sep=8pt
+    },
+    side/.style={
+      draw=Accent!40, rounded corners=8pt, fill=AccentSoft,
+      font=\scriptsize\sffamily, align=center, inner sep=6pt
+    },
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=Muted}
+  ]
+    \node[stage] (ui) {Shop UI · \filepath{api.smartSearch(q)}};
+    \node[stage, below=of ui] (api) {Express · \filepath{catalog.js}};
+    \node[stage, below=of api] (rag) {\filepath{ragSearch()} orchestrator};
+    \node[stage, below=of rag] (intent) {1.\ Intent · \filepath{resolveIntent()}};
+    \node[stage, below=of intent] (embed) {2.\ Embed · \filepath{embedQuery()}};
+    \node[stage, below=of embed] (retrieve) {3.\ Retrieve · \filepath{loadCatalogForSearch()}};
+    \node[stage, below=of retrieve] (rank) {4.\ Rank · cosine + boosts + filters};
+    \node[stage, below=of rank] (answer) {5.\ Answer · \filepath{buildRagAnswer()}};
+
+    \node[side, right=1.4cm of intent, minimum width=2.8cm] (i1) {rules\\OpenAI\\semantic};
+    \node[side, right=1.4cm of embed, minimum width=2.8cm] (i2) {E5 / OpenAI\\hash fallback};
+    \node[side, right=1.4cm of retrieve, minimum width=2.8cm] (i3) {Qdrant ANN\\SQLite scan};
+
+    \draw[arr] (ui) -- (api);
+    \draw[arr] (api) -- (rag);
+    \draw[arr] (rag) -- (intent);
+    \draw[arr] (intent) -- (embed);
+    \draw[arr] (embed) -- (retrieve);
+    \draw[arr] (retrieve) -- (rank);
+    \draw[arr] (rank) -- (answer);
+
+    \draw[arr, dashed, Accent] (intent.east) -- (i1.west);
+    \draw[arr, dashed, Accent] (embed.east) -- (i2.west);
+    \draw[arr, dashed, Accent] (retrieve.east) -- (i3.west);
+  \end{tikzpicture}
+  \caption{RAG pipeline stages inside \filepath{ragSearch.js}.}
+  \label{fig:pipeline}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Packages \& dependencies}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Package} & \textbf{Version} & \textbf{Role in RAG} \\
+    \midrule
+    \texttt{@huggingface/transformers} & 4.x & On-device neural embeddings (ONNX/WASM) \\
+    \texttt{@qdrant/js-client-rest} & 1.x & Optional ANN vector search \\
+    \texttt{express} & 5.x & HTTP API surface \\
+    \texttt{zod} & 4.x & Query param validation in routes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent
+OpenAI-compatible APIs are called via native \texttt{fetch()} — there is \textbf{no} \texttt{openai} npm SDK.
+No LangChain, no vector framework beyond our thin \filepath{vectorStore.js} abstraction.
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Model strategy (no fine-tuning)}
+
+\subsection{Why we did not fine-tune}
+
+\begin{itemize}
+  \item Catalog size ($\sim$120 owned + external offers) is too small for stable embedding fine-tuning
+  \item Multilingual E5-small already handles Persian + English product text well
+  \item Intent can be structured as JSON — rules + zero-shot LLM cover most shop queries
+  \item Template answers reduce hallucination risk vs.\ generative LLM responses
+\end{itemize}
+
+\subsection{What we did instead — ``adaptation stack''}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Adaptation technique} \\
+    \midrule
+    Embeddings & E5 \texttt{query:}/\texttt{passage:} prefixes; document text built by \filepath{productEmbedText()} \\
+    Intent (local) & Persian price slang, brand/category alias tables, typo normalization \\
+    Intent (semantic) & Prototype strings per category/brand; cosine match against query embedding \\
+    Intent (cloud) & Zero-shot prompt \arr{} JSON schema (optional) \\
+    Ranking & Hand-tuned soft boosts (+0.12 category, +0.10 brand, +0.04/keyword) \\
+    Answers & Persian string templates in \filepath{buildRagAnswer()} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{tipbox}{E5 prefix convention}
+Queries are embedded as \texttt{query: \{text\}}; catalog documents as \texttt{passage: \{text\}}.
+This matches the training format of \texttt{Xenova\textslash multilingual-e5-small} and improves retrieval quality without fine-tuning.
+\end{tipbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Stage 1 — Intent parsing}
+
+\subsection{Flow (\filepath{resolveIntent})}
+
+\begin{enumerate}
+  \item Always run \filepath{parseIntentLocal()} (rule engine)
+  \item If \envvar{OPENAI\_API\_KEY} set \arr{} call \filepath{parseIntentOpenAI()} (4s timeout)
+        \begin{itemize}
+          \item Rules win on \textbf{category} and \textbf{brand}
+          \item LLM wins on \textbf{price}, \textbf{keywords}, \textbf{rewrittenQuery}
+        \end{itemize}
+  \item Else \arr{} \filepath{enrichIntentSemantic()} (prototype matching)
+\end{enumerate}
+
+\subsection{Rule parser highlights (\filepath{intentParser.js})}
+
+\begin{itemize}
+  \item \textbf{Price slang:} ``\pfa{زیر ۱۰۰ تومن}'' \arr{} 100{,}000{,}000 IRR; Persian/English digits
+  \item \textbf{Categories:} alias map (\texttt{CATEGORY\_ALIASES}) — phones, laptops, audio, \ldots
+  \item \textbf{Brands:} Apple, Samsung, Xiaomi, \ldots
+  \item \textbf{Product families:} iPhone vs.\ MacBook disambiguation cues
+  \item \textbf{UI category:} hard override when user picks a category chip in the shop
+\end{itemize}
+
+\subsection{Semantic enrichment (\filepath{semanticIntent.js})}
+
+When rules miss category/brand, we embed the raw query and compare against pre-computed prototype vectors:
+
+\begin{codeblock}
+CATEGORY_PROTOTYPES.phones =
+  "mobile phone iphone galaxy samsung apple ..."
+CATEGORY_PROTOTYPES.laptops =
+  "laptop macbook student notebook ..."
+\end{codeblock}
+
+Thresholds: category $\geq 0.42$, brand $\geq 0.45$, with \textbf{margin} check to avoid ambiguous matches.
+Semantic categories are \textbf{soft} — they boost ranking but do not hard-filter retrieval (prevents empty results).
+
+\subsection{Intent object (internal)}
+
+\begin{codeblock}
+{
+  rawQuery, category, brand, categorySource,  // "rules"|"ui"|"openai"|"semantic"
+  maxPrice, minPrice, keywords[],
+  rewrittenQuery,   // fed to embedQuery()
+  chips[], summary, source,
+  relaxed?: "price"   // set if price filter was dropped
+}
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Stage 2 — Embeddings}
+
+\subsection{Backend priority (\filepath{embeddingService.js})}
+
+\begin{enumerate}
+  \item \textbf{OpenAI} — if \envvar{OPENAI\_API\_KEY} (model: \texttt{text-embedding-3-small})
+  \item \textbf{Hash} — if \envvar{EMBED\_BACKEND=hash}
+  \item \textbf{Neural} — default (\texttt{Xenova/multilingual-e5-small})
+\end{enumerate}
+
+\subsection{Neural backend (\filepath{neuralEmbedder.js})}
+
+\begin{itemize}
+  \item Library: \texttt{@huggingface/transformers} pipeline \texttt{feature-extraction}
+  \item Quantization: \texttt{dtype: "q8"} for CPU/WASM performance
+  \item Pooling: mean pool + L2 normalize
+  \item Warm-up: \filepath{warmNeuralEmbedder()} on server boot
+  \item Model cached locally after first download
+\end{itemize}
+
+\subsection{Hash fallback (\filepath{localEmbedder.js})}
+
+384-dimensional hashed term-frequency vectors with Persian synonym expansion.
+Used when neural/OpenAI fail (\texttt{degraded: true}) or in unit tests.
+
+\subsection{Product document text}
+
+Each SKU is indexed from \filepath{productEmbedText()}:
+
+\begin{codeblock}
+title | subtitle | descriptions | brand | category | label |
+highlights | warranty | stock/source hints | price
+\end{codeblock}
+
+Stored in SQLite: \texttt{Product.embedding} (JSON float array), \texttt{embeddingModel}, \texttt{embeddingText}.
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Stage 3 — Retrieval}
+
+\subsection{SQLite mode (default)}
+
+\begin{itemize}
+  \item All searchable products loaded from catalog + external DBs
+  \item Embeddings parsed from JSON columns
+  \item \textbf{Brute-force} cosine similarity in Node.js (\filepath{vectorMath.js})
+  \item Suitable for current catalog size ($\sim$200 vectors)
+\end{itemize}
+
+\subsection{Qdrant mode (optional)}
+
+\begin{itemize}
+  \item Collection: \envvar{QDRANT\_COLLECTION} (default \texttt{pouya\_products})
+  \item Distance: cosine; HNSW ANN via \texttt{client.query()}
+  \item SQLite remains \textbf{source of truth}; Qdrant is an acceleration layer
+  \item Sync: \filepath{upsertVectors()} on index; \filepath{npm run vectors:sync} for full rebuild
+  \item Boot fallback: if Qdrant unreachable \arr{} SQLite scan
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw=Line, rounded corners=8pt, fill=white, minimum width=2.6cm, minimum height=0.8cm, font=\scriptsize\sffamily, align=center},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=Muted}
+  ]
+    \node[box] (boot) {Server boot};
+    \node[box, right=0.9cm of boot] (idx) {ensureProduct\\Embeddings};
+    \node[box, right=0.9cm of idx] (sql) {SQLite\\embedding JSON};
+    \node[box, right=0.9cm of sql] (qd) {Qdrant\\upsert};
+    \node[box, below=1cm of sql] (search) {loadCatalog\\ForSearch};
+    \draw[arr] (boot) -- (idx);
+    \draw[arr] (idx) -- (sql);
+    \draw[arr] (idx) -- (qd);
+    \draw[arr, dashed] (sql) -- (search);
+    \draw[arr, dashed] (qd) -- (search);
+  \end{tikzpicture}
+  \caption{Indexing and retrieval paths.}
+  \label{fig:index}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Stage 4 — Ranking \& filters}
+
+After vector scores are computed:
+
+\begin{enumerate}
+  \item \textbf{Soft category boost:} +0.12 if product category matches intent
+  \item \textbf{Keyword boost:} +0.04 per keyword hit in title/description/brand
+  \item \textbf{Brand boost:} +0.10 if brand matches
+  \item \textbf{Hard filters:} price min/max; category only if source is rules/UI (not semantic)
+  \item \textbf{Business sort:} owned in-stock \arr{} owned OOS \arr{} external, then by score
+  \item \textbf{Price relaxation:} if zero results, drop price filter once (keep category)
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Stage 5 — Conversational handling}
+
+\begin{warnbox}{Stateless per request}
+Each call to \filepath{ragSearch()} receives a \textbf{single query string} (+ optional UI category).
+There is \textbf{no server-side conversation history} passed into intent or retrieval.
+\end{warnbox}
+
+\subsection{How natural language is handled}
+
+\begin{itemize}
+  \item \textbf{One-shot NL:} full intent extracted from one Persian/English sentence
+  \item \textbf{Rewritten query:} \texttt{rewrittenQuery} expands slang/typos before embedding
+  \item \textbf{Interpretation UI:} \texttt{chips}, \texttt{summary}, \texttt{answer} shown in shop
+  \item \textbf{Template answer} (\filepath{buildRagAnswer}): cites top 3 product titles in Persian
+  \item \textbf{Empty results:} suggests widening budget/category in Persian
+\end{itemize}
+
+\subsection{Client-side context (not RAG)}
+
+\filepath{frontend/src/lib/recentSearches.ts} stores last 20 queries in \texttt{localStorage}.
+Used for home feed personalization and analytics — \textbf{not} sent to the \filepath{smart-search} API route.
+
+\subsection{Example answer template}
+
+\begin{tipbox}{Example answer (Persian template)}
+{\small
+\begin{otherlanguage}{persian}
+نتایج دسته لپ‌تاپ آماده است.
+
+نمونه نتایج\textenglish{:}
+\textenglish{``MacBook Air M2''}،
+\textenglish{``ASUS Vivobook 15''}،
+\textenglish{``Lenovo IdeaPad''}.
+\end{otherlanguage}
+}
+\end{tipbox}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{API contract}
+
+\subsection{Request}
+
+\begin{codeblock}
+GET /api/catalog/smart-search?q=<string>&category=<optional>&limit=<1-60>
+GET /api/catalog/search?q=<string>&mode=smart   # default mode
+GET /api/catalog/search?q=<string>&mode=keyword # substring fallback, no RAG
+\end{codeblock}
+
+\subsection{Response}
+
+\begin{codeblock}
+{
+  "ok": true,
+  "query": "original user string",
+  "total": 12,
+  "products": [{ "id", "slug", "title", "price", "score", "source", ... }],
+  "interpretation": {
+    "category", "brand", "maxPrice", "minPrice", "keywords",
+    "rewrittenQuery", "chips", "summary", "source",
+    "embeddingModel", "vectorStore", "degraded", "relaxed"
+  },
+  "answer": "Persian summary grounded in product titles",
+  "method": "rag+local-neural+qdrant"
+}
+\end{codeblock}
+
+\subsection{\texttt{method} field values}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Value} & \textbf{Meaning} \\
+    \midrule
+    \texttt{rag+local-neural} & E5 embeddings, SQLite scan \\
+    \texttt{rag+local-neural+qdrant} & E5 + Qdrant ANN \\
+    \texttt{rag+openai-vector} & OpenAI embeddings \\
+    \texttt{rag+hybrid-fallback} & Degraded embedding path \\
+    \texttt{rag+local-hash} & Hash-only fallback \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Degradation \& fallback chain}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.55cm,
+    n/.style={draw=Line, rounded corners=8pt, fill=white, minimum width=5.2cm, minimum height=0.75cm, font=\scriptsize\sffamily, align=center},
+    ok/.style={fill=SuccessSoft, draw=Success!50},
+    warn/.style={fill=WarnSoft, draw=Warn!50},
+    arr/.style={-{Stealth[length=1.8mm]}, thick, draw=Muted}
+  ]
+    \node[n] (start) {User query};
+    \node[n, ok, below=of start] (oai) {OpenAI intent? (optional, 4s timeout)};
+    \node[n, ok, below=of oai] (rules) {Rules + semantic prototypes};
+    \node[n, ok, below=of rules] (emb) {Embed: OpenAI \arr{} neural \arr{} hash};
+    \node[n, ok, below=of emb] (vs) {Vector store: Qdrant \arr{} SQLite};
+    \node[n, ok, below=of vs] (out) {Rank + template answer};
+
+    \node[n, warn, right=2.2cm of oai] (f1) {\arr{} rules only};
+    \node[n, warn, right=2.2cm of emb] (f2) {\arr{} degraded flag};
+    \node[n, warn, right=2.2cm of vs] (f3) {\arr{} brute-force scan};
+
+    \draw[arr] (start) -- (oai);
+    \draw[arr] (oai) -- (rules);
+    \draw[arr] (rules) -- (emb);
+    \draw[arr] (emb) -- (vs);
+    \draw[arr] (vs) -- (out);
+    \draw[arr, dashed] (oai) -- (f1);
+    \draw[arr, dashed] (emb) -- (f2);
+    \draw[arr, dashed] (vs) -- (f3);
+  \end{tikzpicture}
+  \caption{Fallback paths at each layer — the pipeline never hard-fails on missing cloud services.}
+  \label{fig:fallback}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Source file map}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{File} & \textbf{Responsibility} \\
+    \midrule
+    \filepath{services/ragSearch.js} & Orchestrator: \filepath{ragSearch()}, \filepath{buildRagAnswer()} \\
+    \filepath{services/intentParser.js} & Rule-based NL parsing, price/brand/category \\
+    \filepath{services/semanticIntent.js} & Prototype embedding match \\
+    \filepath{services/openaiClient.js} & Optional cloud intent + embeddings \\
+    \filepath{services/embeddingService.js} & Backend selection, product indexing \\
+    \filepath{services/neuralEmbedder.js} & Transformers.js E5 pipeline \\
+    \filepath{services/localEmbedder.js} & Hash fallback + \filepath{productEmbedText()} \\
+    \filepath{services/vectorStore.js} & SQLite vs Qdrant abstraction \\
+    \filepath{services/vectorMath.js} & \filepath{cosineSimilarity()}, JSON parse \\
+    \filepath{services/catalogStore.js} & Product load/save, embedding persistence \\
+    \filepath{routes/catalog.js} & Public \filepath{smart-search} endpoint \\
+    \filepath{routes/admin.js} & Reindex, vector sync, per-product refresh \\
+    \filepath{scripts/sync-vectors.js} & CLI: SQLite \arr{} Qdrant full sync \\
+    \filepath{tests/rag-search.test.js} & Intent + hash embedding unit tests \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Configuration}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Default} & \textbf{Effect} \\
+    \midrule
+    \envvar{EMBED\_BACKEND} & \texttt{neural} & \texttt{neural} or \texttt{hash} \\
+    \envvar{LOCAL\_NEURAL\_EMBED\_MODEL} & E5-small & On-device model id \\
+    \envvar{OPENAI\_API\_KEY} & — & Enables cloud embed + intent \\
+    \envvar{OPENAI\_EMBED\_MODEL} & \texttt{text-embedding-3-small} & Cloud vectors \\
+    \envvar{OPENAI\_CHAT\_MODEL} & \texttt{gpt-4o-mini} & Intent JSON \\
+    \envvar{OPENAI\_BASE\_URL} & OpenAI & GapGPT-compatible proxy \\
+    \envvar{VECTOR\_STORE} & \texttt{sqlite} & \texttt{sqlite} or \texttt{qdrant} \\
+    \envvar{QDRANT\_URL} & \texttt{:6333} & ANN endpoint \\
+    \envvar{OPENAI\_CHAT\_TIMEOUT\_MS} & 4000 & Intent timeout \\
+    \envvar{OPENAI\_EMBED\_TIMEOUT\_MS} & 5000 & Embed timeout \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Admin operations}
+
+\begin{codeblock}
+POST /api/admin/products/reindex     # force re-embed all products
+POST /api/admin/vectors/sync         # rebuild Qdrant collection
+GET  /api/admin/vectors/status       # ping + counts
+npm run vectors:sync                 # CLI sync script
+\end{codeblock}
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Tests}
+
+\filepath{backend/tests/rag-search.test.js} covers:
+
+\begin{itemize}
+  \item Intent: iPhone misspellings \arr{} Apple / phones category
+  \item Intent: ``\pfa{لپتاپ دانشجویی زیر ۱۰۰ تومن}'' \arr{} laptops + 100M IRR cap
+  \item Intent: ``\pfa{هدفون زیر ۴ میلیون}'' \arr{} audio + 4M cap
+  \item Hash embeddings: laptop query closer to laptop doc than vacuum
+\end{itemize}
+
+\noindent
+\textbf{Not yet tested:} full \filepath{ragSearch()} E2E, neural embedder, Qdrant path, OpenAI path.
+
+% ═══════════════════════════════════════════════════════════════════
+\section{Future improvements}
+
+\begin{itemize}
+  \item LLM answer synthesis grounded in retrieved chunks (with citation guardrails)
+  \item Multi-turn session: pass last \texttt{interpretation} + clicked products into intent
+  \item Vector neighbors on product detail pages (currently rule-based similar products)
+  \item Integration tests with mocked Qdrant and golden-query regression suite
+  \item Optional lightweight fine-tune if catalog grows to 10k+ SKUs with labeled query logs
+\end{itemize}
+
+\vfill
+\begin{center}
+  {\small\sffamily\color{Subtext} Pouya Cloud · RAG Guide v1.0 · \today}
+\end{center}
+
+\end{document}

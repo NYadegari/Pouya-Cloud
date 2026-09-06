@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { withUsers, hydrateQuestions } from "../db/hydrate.js";
-import { CATEGORY_META } from "../services/seed.js";
+import { CATEGORY_META } from "../services/catalog/seed.js";
 import {
   verifyPassword,
   signAdminToken,
@@ -17,7 +17,9 @@ import {
   PERMISSIONS,
   serializeStaff,
   publicRegisterRoles,
-} from "../services/permissions.js";
+  LOGIN_ROLE_OPTIONS,
+  roleHasPermission,
+} from "../services/staff/permissions.js";
 import {
   registerPublicStaff,
   createManagedStaff,
@@ -25,7 +27,17 @@ import {
   updateStaff,
   roleCatalog,
   listPublicShops,
-} from "../services/staffAccounts.js";
+} from "../services/staff/staffAccounts.js";
+import {
+  submitSellerApplication,
+  listSellerApplications,
+  approveSellerApplication,
+  rejectSellerApplication,
+} from "../services/staff/sellerApplications.js";
+import {
+  listDemoStaffRoster,
+  sellersByIds,
+} from "../services/staff/demoMarketplace.js";
 import rateLimit from "express-rate-limit";
 import {
   ensureProductEmbeddings,
@@ -33,18 +45,18 @@ import {
   activeEmbedModel,
   removeVector,
   syncSqliteEmbeddingsToQdrant,
-} from "../services/embeddingService.js";
-import { productEmbedText } from "../services/localEmbedder.js";
+} from "../services/rag/embeddingService.js";
+import { productEmbedText } from "../services/rag/localEmbedder.js";
 import {
   upsertVectors,
   vectorStoreStatus,
   vectorStoreMode,
-} from "../services/vectorStore.js";
+} from "../services/rag/vectorStore.js";
 
 import {
   serializeProductDetail,
   labelFor,
-} from "../services/productDetail.js";
+} from "../services/catalog/productDetail.js";
 
 const router = Router();
 
@@ -105,6 +117,7 @@ const productBody = z.object({
   source: z.enum(["owned", "external"]).optional(),
   category: z.string().max(64).nullable().optional(),
   brand: z.string().max(64).nullable().optional(),
+  sellerId: z.string().max(64).nullable().optional(),
 });
 
 function slugify(text) {
@@ -119,12 +132,47 @@ function slugify(text) {
     .slice(0, 80) || `product-${Date.now()}`;
 }
 
-function serializeProduct(p) {
+function serializeProduct(p, extras = {}) {
   return {
-    ...serializeProductDetail(p),
+    ...serializeProductDetail(p, extras),
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };
+}
+
+function shopScopeWhere(admin) {
+  if (!admin?.sellerId) return {};
+  if (roleHasPermission(admin.role, PERMISSIONS.STAFF_MANAGE)) return {};
+  // Shop-scoped roles only see their catalog
+  if (
+    ["super_seller", "seller", "support"].includes(
+      String(admin.role || "").toLowerCase()
+    )
+  ) {
+    return { sellerId: admin.sellerId };
+  }
+  return {};
+}
+
+/** Shop staff may only touch products owned by their Seller. */
+function assertCanMutateShopProduct(admin, product) {
+  const scope = shopScopeWhere(admin);
+  if (!scope.sellerId) return;
+  if (String(product?.sellerId || "") !== String(scope.sellerId)) {
+    const err = new Error("اجازه دسترسی به کالای این فروشگاه را ندارید");
+    err.status = 403;
+    throw err;
+  }
+}
+
+async function shopProductIdFilter(admin) {
+  const scope = shopScopeWhere(admin);
+  if (!scope.sellerId) return undefined;
+  const products = await prisma.product.findMany({
+    where: { sellerId: scope.sellerId },
+    select: { id: true },
+  });
+  return { in: products.map((p) => p.id) };
 }
 
 function mapProductInput(parsed) {
@@ -201,8 +249,16 @@ router.post("/login", async (req, res, next) => {
       .trim()
       .toLowerCase();
     const password = String(req.body?.password || "");
+    const roleHint = String(req.body?.role || "")
+      .trim()
+      .toLowerCase();
     if (!username || !password) {
       const err = new Error("نام کاربری و رمز عبور لازم است");
+      err.status = 400;
+      throw err;
+    }
+    if (!roleHint) {
+      const err = new Error("نقش را انتخاب کنید");
       err.status = 400;
       throw err;
     }
@@ -216,12 +272,14 @@ router.post("/login", async (req, res, next) => {
       err.status = 401;
       throw err;
     }
+    if (String(admin.role).toLowerCase() !== roleHint) {
+      const err = new Error("این حساب با نقش انتخاب‌شده مطابقت ندارد");
+      err.status = 403;
+      throw err;
+    }
     if (admin.isActive === false) {
-      const shopHint = admin.seller?.name
-        ? ` سوپرفروشنده «${admin.seller.name}»`
-        : " سوپرفروشنده همان فروشگاه";
       const err = new Error(
-        `حساب شما هنوز تأیید نشده است.${shopHint} باید نقش‌تان را تأیید کند.`
+        "حساب شما هنوز فعال نیست. منتظر تأیید بمانید یا با پشتیبانی تماس بگیرید."
       );
       err.status = 403;
       throw err;
@@ -229,14 +287,98 @@ router.post("/login", async (req, res, next) => {
 
     const token = await signAdminToken(admin.id, admin.role);
     setAdminCookie(res, token);
+    const staff = serializeStaff(admin);
     res.json({
       ok: true,
-      admin: serializeStaff(admin),
+      admin: staff,
+      panelPath: staff.panelPath,
     });
   } catch (err) {
     next(err);
   }
 });
+
+/** GET /api/admin/login-roles — roles for staff login picker */
+router.get("/login-roles", (_req, res) => {
+  res.json({ ok: true, roles: LOGIN_ROLE_OPTIONS });
+});
+
+/** POST /api/admin/seller-applications — public super-seller request */
+router.post("/seller-applications", registerLimiter, async (req, res, next) => {
+  try {
+    const body = z
+      .object({
+        shopName: z.string().min(2).max(80),
+        contactName: z.string().min(2).max(80),
+        phone: z.string().min(10).max(20),
+        email: z.string().email().max(120).optional().or(z.literal("")),
+        note: z.string().max(2000).optional(),
+      })
+      .parse(req.body);
+    const application = await submitSellerApplication(body);
+    res.status(201).json({
+      ok: true,
+      application,
+      message:
+        "درخواست ثبت شد. پس از تأیید، نام کاربری و رمز با پیامک به شماره شما ارسال می‌شود.",
+    });
+  } catch (err) {
+    if (err.name === "ZodError") {
+      err.status = 400;
+      err.message = "اطلاعات درخواست کامل نیست";
+    }
+    next(err);
+  }
+});
+
+router.get(
+  "/seller-applications",
+  requireAdmin,
+  requirePermission(PERMISSIONS.SELLER_APPS_MANAGE, PERMISSIONS.STAFF_MANAGE),
+  async (req, res, next) => {
+    try {
+      const status = req.query.status ? String(req.query.status) : undefined;
+      const applications = await listSellerApplications({ status });
+      res.json({ ok: true, applications });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/seller-applications/:id/approve",
+  requireAdmin,
+  requirePermission(PERMISSIONS.SELLER_APPS_MANAGE, PERMISSIONS.STAFF_MANAGE),
+  async (req, res, next) => {
+    try {
+      const result = await approveSellerApplication(req.admin, req.params.id, {
+        username: req.body?.username,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/seller-applications/:id/reject",
+  requireAdmin,
+  requirePermission(PERMISSIONS.SELLER_APPS_MANAGE, PERMISSIONS.STAFF_MANAGE),
+  async (req, res, next) => {
+    try {
+      const application = await rejectSellerApplication(
+        req.admin,
+        req.params.id,
+        req.body?.reason
+      );
+      res.json({ ok: true, application });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 /** GET /api/admin/register-options — public role picker for signup panel */
 router.get("/register-options", async (_req, res, next) => {
@@ -300,6 +442,25 @@ router.get(
   }
 );
 
+/** GET /api/admin/staff-roster — demo usernames/passwords for platform managers */
+router.get(
+  "/staff-roster",
+  requireAdmin,
+  requirePermission(PERMISSIONS.STAFF_MANAGE),
+  async (_req, res, next) => {
+    try {
+      const roster = await listDemoStaffRoster();
+      res.json({
+        ok: true,
+        roster,
+        note: "رمزهای نمایش‌داده‌شده فقط برای حساب‌های دموی seed هستند.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 /** POST /api/admin/staff — platform or shop manager creates an account */
 router.post(
   "/staff",
@@ -309,17 +470,25 @@ router.post(
     try {
       const body = z
         .object({
-          username: z.string().min(3).max(32),
-          password: z.string().min(8).max(128),
+          username: z.string().min(3).max(32).optional(),
+          password: z.string().min(8).max(128).optional(),
           displayName: z.string().max(80).optional(),
           role: z.string().min(2).max(32),
           shopName: z.string().max(80).optional(),
           sellerId: z.string().max(64).optional(),
           isActive: z.boolean().optional(),
+          generateCredentials: z.boolean().optional(),
         })
         .parse(req.body);
-      const admin = await createManagedStaff(req.admin, body);
-      res.status(201).json({ ok: true, admin });
+      const admin = await createManagedStaff(req.admin, {
+        ...body,
+        generateCredentials: body.generateCredentials !== false,
+      });
+      res.status(201).json({
+        ok: true,
+        admin,
+        credentials: admin.credentials || undefined,
+      });
     } catch (err) {
       if (err.name === "ZodError") {
         err.status = 400;
@@ -386,11 +555,26 @@ router.get("/products", requireAdmin, requirePermission(PERMISSIONS.PRODUCTS_REA
     const category = req.query.category
       ? String(req.query.category)
       : null;
+    const sellerFilter = req.query.sellerId
+      ? String(req.query.sellerId).trim()
+      : null;
     const take = Math.min(Number(req.query.limit) || 300, 500);
+    const scope = shopScopeWhere(req.admin);
+
+    // Platform staff may filter by shop; shop staff stay locked to their sellerId
+    let sellerWhere = scope;
+    if (!scope.sellerId && sellerFilter) {
+      if (sellerFilter === "__none__") {
+        sellerWhere = { sellerId: null };
+      } else {
+        sellerWhere = { sellerId: sellerFilter };
+      }
+    }
 
     const products = await prisma.product.findMany({
       where: {
         AND: [
+          sellerWhere,
           category ? { category } : {},
           q
             ? {
@@ -408,15 +592,51 @@ router.get("/products", requireAdmin, requirePermission(PERMISSIONS.PRODUCTS_REA
       take,
     });
 
+    const sellerMap = await sellersByIds(products.map((p) => p.sellerId));
     res.json({
       ok: true,
       total: products.length,
-      products: products.map(serializeProduct),
+      products: products.map((p) =>
+        serializeProduct(p, {
+          seller: p.sellerId
+            ? (() => {
+                const s = sellerMap.get(p.sellerId);
+                return s
+                  ? { id: s.id, name: s.name, slug: s.slug }
+                  : null;
+              })()
+            : null,
+        })
+      ),
     });
   } catch (err) {
     next(err);
   }
 });
+
+/** GET /api/admin/shops — shop list for platform filters / attribution */
+router.get(
+  "/shops",
+  requireAdmin,
+  requirePermission(PERMISSIONS.PRODUCTS_READ, PERMISSIONS.STAFF_MANAGE),
+  async (req, res, next) => {
+    try {
+      // Shop staff only see their own shop
+      const scope = shopScopeWhere(req.admin);
+      const shops = await prisma.seller.findMany({
+        where: {
+          isActive: true,
+          ...(scope.sellerId ? { id: scope.sellerId } : {}),
+        },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, slug: true },
+      });
+      res.json({ ok: true, shops });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 /** GET /api/admin/external-offers — crawled / marketplace rows */
 router.get(
@@ -489,7 +709,15 @@ router.get("/products/:id", requireAdmin, requirePermission(PERMISSIONS.PRODUCTS
       err.status = 404;
       throw err;
     }
-    res.json({ ok: true, product: serializeProduct(product) });
+    assertCanMutateShopProduct(req.admin, product);
+    const sellerMap = await sellersByIds([product.sellerId]);
+    const s = product.sellerId ? sellerMap.get(product.sellerId) : null;
+    res.json({
+      ok: true,
+      product: serializeProduct(product, {
+        seller: s ? { id: s.id, name: s.name, slug: s.slug } : null,
+      }),
+    });
   } catch (err) {
     next(err);
   }
@@ -507,6 +735,22 @@ router.post("/products", requireAdmin, requirePermission(PERMISSIONS.PRODUCTS_WR
     }
 
     const mapped = mapProductInput(body);
+    const shopScope = shopScopeWhere(req.admin);
+    let sellerId = null;
+    if (shopScope.sellerId) {
+      sellerId = shopScope.sellerId;
+    } else if (
+      roleHasPermission(req.admin?.role, PERMISSIONS.STAFF_MANAGE) ||
+      roleHasPermission(req.admin?.role, PERMISSIONS.SELLER_APPS_MANAGE) ||
+      ["ops", "admin", "superadmin"].includes(
+        String(req.admin?.role || "").toLowerCase()
+      )
+    ) {
+      sellerId = body.sellerId || null;
+    } else if (req.admin?.sellerId) {
+      sellerId = req.admin.sellerId;
+    }
+
     const product = await prisma.product.create({
       data: {
         slug,
@@ -529,6 +773,7 @@ router.post("/products", requireAdmin, requirePermission(PERMISSIONS.PRODUCTS_WR
         colorVariants: mapped.colorVariants || "[]",
         category: body.category || null,
         brand: body.brand || null,
+        sellerId: sellerId || null,
       },
     });
 
@@ -557,9 +802,18 @@ router.patch("/products/:id", requireAdmin, requirePermission(PERMISSIONS.PRODUC
       err.status = 404;
       throw err;
     }
+    assertCanMutateShopProduct(req.admin, existing);
 
     const body = productBody.partial().parse(req.body);
     const patchData = mapProductInput(body);
+
+    // Shop staff cannot reassign a product to another shop
+    const shopScope = shopScopeWhere(req.admin);
+    if (shopScope.sellerId) {
+      patchData.sellerId = shopScope.sellerId;
+    } else if (body.sellerId !== undefined) {
+      patchData.sellerId = body.sellerId || null;
+    }
 
     if (body.slug !== undefined && body.slug !== existing.slug) {
       const clash = await prisma.product.findUnique({
@@ -607,6 +861,7 @@ router.delete("/products/:id", requireAdmin, requirePermission(PERMISSIONS.PRODU
       err.status = 404;
       throw err;
     }
+    assertCanMutateShopProduct(req.admin, existing);
     await prisma.product.delete({ where: { id: existing.id } });
     await removeVector(existing.id).catch(() => {});
     res.json({ ok: true, deletedId: existing.id });
@@ -660,6 +915,9 @@ router.get("/orders", requireAdmin, requirePermission(PERMISSIONS.ORDERS_READ), 
 router.patch("/orders/:id", requireAdmin, requirePermission(PERMISSIONS.ORDERS_UPDATE), async (req, res, next) => {
   try {
     const { serializeOrder, ORDER_STATUSES } = await import("./orders.js");
+    const { canAdminSetOrderStatus, orderStatusLabel } = await import(
+      "../services/orders/orderLifecycle.js"
+    );
     const status = String(req.body?.status || "");
     if (!ORDER_STATUSES.includes(status)) {
       const err = new Error("وضعیت نامعتبر است");
@@ -674,6 +932,13 @@ router.patch("/orders/:id", requireAdmin, requirePermission(PERMISSIONS.ORDERS_U
       err.status = 404;
       throw err;
     }
+    if (!canAdminSetOrderStatus(existing.status, status)) {
+      const err = new Error(
+        `از وضعیت «${orderStatusLabel(existing.status)}» نمی‌توان به «${orderStatusLabel(status)}» رفت`
+      );
+      err.status = 400;
+      throw err;
+    }
     const updated = await prisma.order.update({
       where: { id: existing.id },
       data: { status },
@@ -683,6 +948,99 @@ router.patch("/orders/:id", requireAdmin, requirePermission(PERMISSIONS.ORDERS_U
     next(err);
   }
 });
+
+/** GET /api/admin/custom-orders — free-text customer requests */
+router.get(
+  "/custom-orders",
+  requireAdmin,
+  requirePermission(PERMISSIONS.ORDERS_READ),
+  async (_req, res, next) => {
+    try {
+      const { serialize, CUSTOM_ORDER_STATUS } = await import(
+        "./customOrders.js"
+      );
+      const rows = await withUsers(
+        await prisma.customOrderRequest.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        })
+      );
+      res.json({
+        ok: true,
+        statuses: CUSTOM_ORDER_STATUS,
+        customOrders: rows.map((row) => {
+          const base = serialize(row);
+          const u = row.user;
+          const name = u
+            ? [u.firstName, u.lastName].filter(Boolean).join(" ").trim() ||
+              (u.phone ? `کاربر ${String(u.phone).slice(-4)}` : null) ||
+              u.email ||
+              "کاربر"
+            : "کاربر";
+          return {
+            ...base,
+            customer: u
+              ? {
+                  id: u.id,
+                  name,
+                  phone: u.phone || null,
+                  email: u.email || null,
+                  address: u.address || null,
+                }
+              : null,
+          };
+        }),
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/** PATCH /api/admin/custom-orders/:id */
+router.patch(
+  "/custom-orders/:id",
+  requireAdmin,
+  requirePermission(PERMISSIONS.ORDERS_UPDATE),
+  async (req, res, next) => {
+    try {
+      const { serialize, CUSTOM_ORDER_STATUSES } = await import(
+        "./customOrders.js"
+      );
+      const { canAdminSetOrderStatus, orderStatusLabel } = await import(
+        "../services/orders/orderLifecycle.js"
+      );
+      const status = String(req.body?.status || "");
+      if (!CUSTOM_ORDER_STATUSES.includes(status)) {
+        const err = new Error("وضعیت نامعتبر است");
+        err.status = 400;
+        throw err;
+      }
+      const existing = await prisma.customOrderRequest.findUnique({
+        where: { id: req.params.id },
+      });
+      if (!existing) {
+        const err = new Error("سفارش پیدا نشد");
+        err.status = 404;
+        throw err;
+      }
+      if (!canAdminSetOrderStatus(existing.status, status)) {
+        const err = new Error(
+          `از وضعیت «${orderStatusLabel(existing.status)}» نمی‌توان به «${orderStatusLabel(status)}» رفت`
+        );
+        err.status = 400;
+        throw err;
+      }
+      const updated = await prisma.customOrderRequest.update({
+        where: { id: existing.id },
+        data: { status },
+      });
+      res.json({ ok: true, customOrder: serialize(updated) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 function publicAskerName(user) {
   if (!user) return "کاربر";
@@ -798,9 +1156,15 @@ router.get("/questions", requireAdmin, requirePermission(PERMISSIONS.QA_READ), a
     const productId = req.query.productId
       ? String(req.query.productId)
       : null;
+    const shopProductIds = await shopProductIdFilter(req.admin);
+    const where = productId
+      ? { productId }
+      : shopProductIds
+        ? { productId: shopProductIds }
+        : undefined;
     const questions = await hydrateQuestions(
       await prisma.productQuestion.findMany({
-        where: productId ? { productId } : undefined,
+        where,
         include: {
           product: true,
           answers: { orderBy: { createdAt: "asc" } },
@@ -828,9 +1192,15 @@ router.get("/reviews", requireAdmin, requirePermission(PERMISSIONS.REVIEWS_READ)
     const productId = req.query.productId
       ? String(req.query.productId)
       : null;
+    const shopProductIds = await shopProductIdFilter(req.admin);
+    const where = productId
+      ? { productId }
+      : shopProductIds
+        ? { productId: shopProductIds }
+        : undefined;
     const reviews = await withUsers(
       await prisma.productReview.findMany({
-        where: productId ? { productId } : undefined,
+        where,
         include: { product: true },
         orderBy: { createdAt: "desc" },
         take: 200,

@@ -3,7 +3,9 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { ShopHeader } from "@/components/ShopHeader";
+import { labelFromUser, setCachedAuthenticated, setCachedUserLabel } from "@/lib/authCache";
+import { AppShell } from "@/components/AppShell";
+import { PageHeader } from "@/components/PageHeader";
 
 type SessionRow = {
   id: string;
@@ -93,8 +95,11 @@ export default function AccountPage() {
       fillForm(data);
       setError(null);
       if (data.authenticated) {
+        setCachedAuthenticated(true, labelFromUser(data.user));
         const s = await api.listSessions();
         setSessions(s.sessions || []);
+      } else {
+        setCachedAuthenticated(false);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "بارگذاری ناموفق بود");
@@ -109,6 +114,7 @@ export default function AccountPage() {
 
   async function logout() {
     await api.logout();
+    setCachedAuthenticated(false);
     window.dispatchEvent(new Event("pc-auth-changed"));
     router.push("/shop");
     router.refresh();
@@ -142,6 +148,7 @@ export default function AccountPage() {
           : prev
       );
       fillForm({ ...me!, user: res.user, profileCompleteness: res.profileCompleteness });
+      setCachedUserLabel(labelFromUser(res.user));
       setInfo(
         res.profileCompleteness?.complete
           ? "اطلاعات حساب کامل شد و ذخیره گردید."
@@ -210,6 +217,7 @@ export default function AccountPage() {
   async function revokeAll() {
     if (!confirm("از همهٔ دستگاه‌ها خارج می‌شوید؟")) return;
     await api.revokeAllSessions();
+    setCachedAuthenticated(false);
     window.dispatchEvent(new Event("pc-auth-changed"));
     router.push("/shop");
   }
@@ -230,15 +238,16 @@ export default function AccountPage() {
   async function deleteAccount() {
     if (!confirm("حساب برای همیشه حذف شود؟ این عمل برگشت‌پذیر نیست.")) return;
     await api.deleteAccount();
+    setCachedAuthenticated(false);
     window.dispatchEvent(new Event("pc-auth-changed"));
     router.push("/shop");
   }
 
   return (
-    <div className="min-h-screen">
-      <ShopHeader active="account" />
+    <AppShell active="account">
+      <PageHeader title="حساب من" description="مدیریت پروفایل، نشست‌ها و اطلاعات تماس" />
 
-      <main className="mx-auto max-w-lg space-y-5 px-5 py-12">
+      <div className="mx-auto max-w-lg space-y-5">
         {loading && <p className="text-sm text-mute">در حال بارگذاری…</p>}
         {error && (
           <div className="rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -501,7 +510,7 @@ export default function AccountPage() {
             </div>
           </>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

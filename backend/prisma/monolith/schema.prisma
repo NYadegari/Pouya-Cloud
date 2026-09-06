@@ -242,7 +242,7 @@ model Admin {
   id           String   @id @default(cuid())
   username     String   @unique
   passwordHash String
-  /// admin | support | ops — see docs/ROLES_AND_PERMISSIONS.md
+  /// admin | support | ops — see docs/reference/ROLES_AND_PERMISSIONS.md
   role         String   @default("admin")
   displayName  String?
   isActive     Boolean  @default(true)

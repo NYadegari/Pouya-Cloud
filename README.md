@@ -8,7 +8,7 @@ Hybrid marketplace — Phase 0/1 focuses on **User Management** (guest cookie + 
 | --- | --- |
 | `backend/` | Node.js Express API + Prisma (SQLite) |
 | `frontend/` | Next.js dark UI |
-| `docs/` | Short project overview + Phase 0 decisions |
+| `docs/` | Architecture, reference, deployment, reports — see [`docs/README.md`](docs/README.md) |
 
 ## Phase 0 decisions (locked)
 

@@ -4,13 +4,17 @@
 
 :root {
   color-scheme: dark;
-  --ink: #061018;
-  --panel: #0c151c;
-  --line: #1a2a36;
-  --mute: #7f93a8;
-  --accent: #3ecfbf;
-  --accent-dim: #2bb3a4;
-  --warm: #e8c39a;
+  --ink: #0e1628;
+  --panel: #1e293b;
+  --sidebar: #16213b;
+  --line: #334155;
+  --mute: #94a3b8;
+  --accent: #0ea5e9;
+  --accent-dim: #0284c7;
+  --warm: #f97316;
+  --warm-dim: #ea580c;
+  --success: #10b981;
+  --danger: #ef4444;
 }
 
 html,
@@ -22,31 +26,111 @@ body {
   @apply bg-ink text-white antialiased;
   background-color: var(--ink);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(62, 207, 191, 0.14), transparent),
-    radial-gradient(ellipse 40% 40% at 100% 100%, rgba(232, 195, 154, 0.05), transparent),
-    linear-gradient(165deg, #061018 0%, #0a141c 45%, #071018 100%);
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(14, 165, 233, 0.08), transparent),
+    radial-gradient(ellipse 45% 35% at 0% 100%, rgba(249, 115, 22, 0.07), transparent),
+    radial-gradient(ellipse 40% 40% at 100% 100%, rgba(14, 165, 233, 0.04), transparent),
+    linear-gradient(165deg, #0e1628 0%, #111827 45%, #0e1628 100%);
   background-attachment: fixed;
 }
 
 @layer components {
   .glass {
-    @apply border border-line/80 bg-panel/75 backdrop-blur-2xl;
+    @apply rounded-2xl border border-line/70 bg-panel/90 backdrop-blur-xl;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line/70 bg-panel/80 p-5;
+  }
+
+  .stat-card {
+    @apply rounded-2xl border border-line/70 bg-panel/80 p-5 transition hover:border-accent/30;
   }
 
   .input-field {
-    @apply w-full rounded-2xl border border-line bg-ink/80 px-4 py-3.5 text-sm
+    @apply w-full rounded-xl border border-line bg-ink/60 px-4 py-3 text-sm
       outline-none transition placeholder:text-mute/50
       focus:border-accent/50 focus:ring-2 focus:ring-accent/20;
   }
 
   .btn-primary {
-    @apply w-full rounded-2xl bg-accent py-3.5 text-sm font-semibold text-ink
+    @apply inline-flex w-full items-center justify-center rounded-xl bg-accent
+      py-3 text-center text-sm font-semibold text-white shadow-glow-accent
       transition hover:bg-accent-dim active:scale-[0.99] disabled:opacity-55;
   }
 
   .btn-ghost {
-    @apply rounded-2xl border border-line px-4 py-2.5 text-sm text-mute
-      transition hover:border-accent/40 hover:text-white;
+    @apply rounded-xl border border-line px-4 py-2.5 text-sm text-mute
+      transition hover:border-warm/40 hover:text-white;
+  }
+
+  .btn-warm {
+    @apply inline-flex w-full items-center justify-center rounded-xl bg-warm
+      py-3 text-center text-sm font-semibold text-white shadow-glow-warm
+      transition hover:bg-warm-dim active:scale-[0.99] disabled:opacity-55;
+  }
+
+  .brand-mark {
+    @apply flex items-center justify-center rounded-xl bg-gradient-to-br
+      from-accent to-warm font-display font-bold text-white shadow-glow-accent;
+  }
+
+  .eyebrow {
+    @apply text-sm font-medium text-warm;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-mute
+      transition hover:bg-panel/60 hover:text-white;
+  }
+
+  .sidebar-link-active {
+    @apply bg-accent/15 text-accent shadow-glow-accent hover:bg-accent/20 hover:text-accent;
+  }
+
+  .sidebar-link-accent {
+    @apply border border-accent/30 bg-accent/10 text-accent hover:bg-accent/15 hover:text-accent;
+  }
+
+  .alert-error {
+    @apply rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-red-300;
+  }
+
+  .alert-info {
+    @apply rounded-xl border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-accent;
+  }
+
+  .alert-success {
+    @apply rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-emerald-300;
+  }
+
+  .chip {
+    @apply rounded-full border border-line/70 bg-panel/50 px-3 py-1 text-[11px] text-mute
+      transition hover:border-warm/40 hover:text-white;
+  }
+
+  .chip-active {
+    @apply border-warm/40 bg-warm/15 text-warm;
+  }
+
+  .badge-warm {
+    @apply rounded-full border border-warm/30 bg-warm/15 px-2.5 py-0.5
+      text-[10px] font-medium text-orange-200;
+  }
+
+  .data-table {
+    @apply w-full text-sm;
+  }
+
+  .data-table th {
+    @apply border-b border-line/70 px-4 py-3 text-right text-xs font-medium text-mute;
+  }
+
+  .data-table td {
+    @apply border-b border-line/40 px-4 py-3.5;
+  }
+
+  .data-table tr:hover td {
+    @apply bg-panel/40;
   }
 }
 

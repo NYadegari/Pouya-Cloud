@@ -6,12 +6,12 @@
  *   npm run vectors:sync
  */
 import "dotenv/config";
-import { ensureProductEmbeddings } from "../src/services/embeddingService.js";
+import { ensureProductEmbeddings } from "../src/services/rag/embeddingService.js";
 import {
   syncSqliteEmbeddingsToQdrant,
   vectorStoreStatus,
   warmVectorStore,
-} from "../src/services/vectorStore.js";
+} from "../src/services/rag/vectorStore.js";
 
 async function main() {
   process.env.VECTOR_STORE = process.env.VECTOR_STORE || "qdrant";

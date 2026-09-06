@@ -2,7 +2,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { randomUUID } from "crypto";
 import { cookiePolicy } from "../config/cookies.js";
 import { prisma } from "../db.js";
-import { logAuth, touchSession } from "../services/authLog.js";
+import { logAuth, touchSession } from "../services/auth/authLog.js";
 
 const secret = () =>
   new TextEncoder().encode(

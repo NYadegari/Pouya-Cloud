@@ -1,15 +1,16 @@
 import { Router } from "express";
-import { CATEGORY_META } from "../services/seed.js";
+import { CATEGORY_META } from "../services/catalog/seed.js";
 import {
   listSearchableProducts,
   findSearchableProduct,
-} from "../services/catalogStore.js";
-import { ragSearch } from "../services/ragSearch.js";
+} from "../services/catalog/catalogStore.js";
+import { ragSearch } from "../services/rag/ragSearch.js";
 import {
   serializeProductCard,
   serializeProductDetail,
   labelFor,
-} from "../services/productDetail.js";
+} from "../services/catalog/productDetail.js";
+import { sellersByIds } from "../services/staff/demoMarketplace.js";
 
 const router = Router();
 
@@ -56,13 +57,19 @@ router.get("/browse", async (req, res, next) => {
       take: limit,
     });
     products.sort(ownedFirst);
+    const sellerMap = await sellersByIds(products.map((p) => p.sellerId));
 
     res.json({
       ok: true,
       category,
       categoryLabel: category ? labelFor(category) : null,
       total: products.length,
-      products: products.map(serializeProductCard),
+      products: products.map((p) => {
+        const s = p.sellerId ? sellerMap.get(p.sellerId) : null;
+        return serializeProductCard(p, {
+          seller: s ? { id: s.id, name: s.name, slug: s.slug } : null,
+        });
+      }),
     });
   } catch (err) {
     next(err);
@@ -154,7 +161,21 @@ router.get("/products/:idOrSlug", async (req, res, next) => {
     };
 
     const ranked = [...pool].sort((a, b) => scoreSimilar(b) - scoreSimilar(a));
-    const similar = ranked.slice(0, 8).map(serializeProductCard);
+
+    const sellerMap = await sellersByIds([
+      product.sellerId,
+      ...ranked.slice(0, 14).map((p) => p.sellerId),
+    ]);
+    const sellerOf = (p) => {
+      const s = p.sellerId ? sellerMap.get(p.sellerId) : null;
+      return s
+        ? { id: s.id, name: s.name, slug: s.slug }
+        : null;
+    };
+
+    const similar = ranked
+      .slice(0, 8)
+      .map((p) => serializeProductCard(p, { seller: sellerOf(p) }));
 
     const alternatives = ranked
       .filter((p) => {
@@ -164,11 +185,13 @@ router.get("/products/:idOrSlug", async (req, res, next) => {
         return p.source === "external";
       })
       .slice(0, 6)
-      .map(serializeProductCard);
+      .map((p) => serializeProductCard(p, { seller: sellerOf(p) }));
 
     res.json({
       ok: true,
-      product: serializeProductDetail(product),
+      product: serializeProductDetail(product, {
+        seller: sellerOf(product),
+      }),
       similar,
       alternatives,
     });

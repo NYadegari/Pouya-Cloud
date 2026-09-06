@@ -15,4 +15,4 @@ npm run db:setup    # generate clients + db push (all four)
 npm run db:split    # copy data from prisma/dev.db into the four files
 ```
 
-See `docs/DATABASES.md`.
+See `docs/reference/DATABASES.md`.

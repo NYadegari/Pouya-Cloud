@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
 import { recentAffinity } from "@/lib/recentSearches";
 import { formatPrice, type Product, type ColorVariant } from "@/lib/format";
-import { ShopHeader } from "@/components/ShopHeader";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { AppShell } from "@/components/AppShell";
 
 function Stars({
   rating,
@@ -227,6 +228,33 @@ export default function ProductPage() {
     })();
   }, [slug]);
 
+  const refreshSocial = useCallback(async () => {
+    const key = product?.slug || slug;
+    if (!key) return;
+    const [rev, qna] = await Promise.all([
+      api.productReviews(key).catch(() => null),
+      api.productQuestions(key).catch(() => null),
+    ]);
+    if (rev?.reviews) setReviews(rev.reviews);
+    if (rev?.rating != null) {
+      setProduct((prev) =>
+        prev
+          ? {
+              ...prev,
+              rating: rev.rating,
+              reviewCount: rev.reviewCount ?? prev.reviewCount,
+            }
+          : prev
+      );
+    }
+    if (qna?.questions) setQuestions(qna.questions);
+  }, [product?.slug, slug]);
+
+  useAutoRefresh(refreshSocial, {
+    enabled: Boolean(product?.id || slug),
+    intervalMs: 6000,
+  });
+
   const variants = product?.colorVariants || [];
   const selectedVariant =
     variants.find((v) => v.id === selectedVariantId) || null;
@@ -416,9 +444,7 @@ export default function ProductPage() {
     alternatives.length > 0;
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10">
-      <ShopHeader active="shop" />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">
+    <AppShell active="shop" wide>
         {loading && <p className="text-sm text-mute">در حال بارگذاری…</p>}
         {error && (
           <p className="mb-4 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -543,6 +569,14 @@ export default function ProductPage() {
               <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
                 {product.brand && (
                   <p className="text-sm text-accent/90">{product.brand}</p>
+                )}
+                {product.seller?.name && (
+                  <p className="text-sm text-mute">
+                    فروشنده:{" "}
+                    <span className="font-medium text-warm">
+                      {product.seller.name}
+                    </span>
+                  </p>
                 )}
                 <div>
                   <h1 className="font-display text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
@@ -900,7 +934,7 @@ export default function ProductPage() {
                             </p>
                             <Link
                               href={`/auth?next=/product/${product.slug}`}
-                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-ink"
+                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
                             >
                               ورود / ثبت‌نام
                             </Link>
@@ -1011,7 +1045,7 @@ export default function ProductPage() {
                             </p>
                             <Link
                               href={`/auth?next=/product/${product.slug}`}
-                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-ink"
+                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
                             >
                               ورود / ثبت‌نام
                             </Link>
@@ -1237,8 +1271,6 @@ export default function ProductPage() {
             </div>
           </div>
         )}
-      </main>
-
       {/* Mobile sticky buy bar */}
       {!loading && product && canBuy && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-ink/95 px-4 py-3 backdrop-blur-xl lg:hidden">
@@ -1255,6 +1287,6 @@ export default function ProductPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }

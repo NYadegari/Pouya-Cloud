@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { cart } from "@/lib/cart";
 import { recentAffinity } from "@/lib/recentSearches";
-import { ShopHeader } from "@/components/ShopHeader";
+import {
+  getCachedAuthenticated,
+  getCachedUserLabel,
+  labelFromUser,
+  setCachedAuthenticated,
+} from "@/lib/authCache";
+import { AppShell } from "@/components/AppShell";
+import { PageHeader } from "@/components/PageHeader";
 import { ProductCard } from "@/components/ProductCard";
 import type { Product } from "@/lib/format";
 
@@ -34,6 +41,20 @@ export default function ForYouPage() {
   const [error, setError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string | null>(null);
   const [authed, setAuthed] = useState(false);
+  const [titleReady, setTitleReady] = useState(false);
+
+  useLayoutEffect(() => {
+    const auth = getCachedAuthenticated();
+    if (auth === true) {
+      setAuthed(true);
+      setGreeting(getCachedUserLabel() || "");
+      setTitleReady(true);
+    } else if (auth === false) {
+      setAuthed(false);
+      setGreeting(null);
+      setTitleReady(true);
+    }
+  }, []);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -42,13 +63,15 @@ export default function ForYouPage() {
       const me = await api.me().catch(() => null);
       if (me?.authenticated) {
         setAuthed(true);
-        setGreeting(
-          me.user?.firstName || me.user?.phone || me.user?.email || null
-        );
+        const label = labelFromUser(me.user);
+        setGreeting(label || "");
+        setCachedAuthenticated(true, label);
       } else {
         setAuthed(false);
         setGreeting(null);
+        setCachedAuthenticated(false);
       }
+      setTitleReady(true);
       const cartIds = cart.getAll().map((i) => i.productId);
       const signals = recentAffinity.exportSignals();
       const data = await api.homeFeed({
@@ -92,38 +115,38 @@ export default function ForYouPage() {
   }, [pathname, loadFeed]);
 
   return (
-    <div className="min-h-screen">
-      <ShopHeader active="foryou" />
-      <main className="mx-auto max-w-5xl space-y-10 px-5 py-8 sm:py-10">
-        <section className="animate-in max-w-2xl">
-          <p className="mb-2 text-sm font-medium text-accent">پیشنهادهای شما</p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {greeting ? `سلام ${greeting}` : "بر اساس بازدیدهای این دستگاه"}
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-mute sm:text-base">
-            {authed
-              ? "از روی حساب و سابقهٔ جست‌وجو و سبد خرید پیشنهاد می‌شود."
-              : "بدون ورود هم کار می‌کند: سلیقه روی همین مرورگر با کوکی ذخیره می‌شود. وقتی حساب بسازید، همین سابقه به حساب‌تان وصل می‌شود."}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <a
-              href="/shop"
-              className="rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-ink transition hover:bg-accent-dim"
-            >
+    <AppShell active="foryou" wide>
+      <PageHeader
+        eyebrow="پیشنهادهای شما"
+        title={
+          !titleReady
+            ? "\u00A0"
+            : greeting === null
+              ? "بر اساس بازدیدهای این دستگاه"
+              : greeting
+                ? `سلام ${greeting}`
+                : "سلام"
+        }
+        description={
+          authed
+            ? "از روی حساب و سابقهٔ جست‌وجو و سبد خرید پیشنهاد می‌شود."
+            : "بدون ورود هم کار می‌کند: سلیقه روی همین مرورگر با کوکی ذخیره می‌شود."
+        }
+        actions={
+          <>
+            <a href="/shop" className="rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent-dim">
               ادامه در فروشگاه
             </a>
             {authed ? (
-              <a href="/orders" className="btn-ghost">
-                پیگیری سفارش‌ها
-              </a>
+              <a href="/orders" className="btn-ghost">پیگیری سفارش‌ها</a>
             ) : (
-              <a href="/auth?next=/for-you" className="btn-ghost">
-                ورود اختیاری
-              </a>
+              <a href="/auth?next=/for-you" className="btn-ghost">ورود اختیاری</a>
             )}
-          </div>
-        </section>
+          </>
+        }
+      />
 
+      <div className="space-y-10">
         {feed?.affinity &&
         (feed.affinity.categories?.length || feed.affinity.brands?.length) ? (
           <div className="flex flex-wrap gap-2">
@@ -178,11 +201,7 @@ export default function ForYouPage() {
           </div>
         )}
 
-        {error && (
-          <p className="rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            {error}
-          </p>
-        )}
+        {error && <p className="alert-error">{error}</p>}
 
         {loading ? (
           <p className="text-sm text-mute">در حال آماده‌سازی پیشنهادها…</p>
@@ -209,7 +228,7 @@ export default function ForYouPage() {
             </section>
           ))
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
