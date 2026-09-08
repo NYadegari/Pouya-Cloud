@@ -268,7 +268,7 @@ export default function CartPage() {
                 <div className="flex items-center rounded-xl border border-line">
                   <button
                     type="button"
-                    className="px-3 py-2 text-mute hover:text-white"
+                    className="px-3 py-2 text-mute hover:text-fg"
                     onClick={() =>
                       cart.setQty(
                         item.productId,
@@ -284,7 +284,7 @@ export default function CartPage() {
                   </span>
                   <button
                     type="button"
-                    className="px-3 py-2 text-mute hover:text-white"
+                    className="px-3 py-2 text-mute hover:text-fg"
                     onClick={() =>
                       cart.setQty(
                         item.productId,
@@ -317,13 +317,13 @@ export default function CartPage() {
                 <p className="text-xs font-medium tracking-wide text-mute">
                   جمع قابل پرداخت
                   {ownedItems.length > 0 && (
-                    <span className="mr-2 text-white/45">
+                    <span className="mr-2 text-fg/45">
                       · {ownedItems.length.toLocaleString("fa-IR")} قلم
                     </span>
                   )}
                 </p>
                 <p
-                  className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-tight text-fg sm:text-3xl"
                   dir="ltr"
                 >
                   {formatPrice(total)}

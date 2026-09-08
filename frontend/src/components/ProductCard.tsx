@@ -31,7 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
                 : "bg-white/15 text-mute"
             }`}
           >
-            {owned ? "موجودی خودی" : "پیشنهاد بیرونی"}
+            {owned ? "موجود در انبار" : "پیشنهاد بیرونی"}
           </span>
           {!product.inStock && (
             <span className="rounded-full bg-danger/25 px-2.5 py-1 text-[11px] text-red-200 backdrop-blur-sm">
@@ -44,10 +44,10 @@ export function ProductCard({ product }: { product: Product }) {
         {product.brand && (
           <p className="text-xs text-mute">{product.brand}</p>
         )}
-        <h3 className="line-clamp-2 text-sm font-semibold leading-6 transition group-hover:text-warm">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-6 text-fg transition group-hover:text-warm">
           {product.title}
         </h3>
-        <p className="text-sm font-medium text-white" dir="ltr">
+        <p className="text-sm font-medium text-fg" dir="ltr">
           {formatPrice(product.price, product.currency)}
         </p>
         {product.seller?.name && (

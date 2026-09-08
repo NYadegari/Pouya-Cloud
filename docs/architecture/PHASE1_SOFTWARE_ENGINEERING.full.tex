@@ -265,55 +265,23 @@
 }
 
 % ════════════════════════════════════════════════════════════════
+\input{../_shared/pouya-cover.tex}
+
 \begin{document}
 
 % ─── COVER ──────────────────────────────────────────────────────
-\begin{titlepage}
-\thispagestyle{empty}
-\begin{tikzpicture}[remember picture, overlay]
-  \fill[Ink] (current page.south west) rectangle (current page.north east);
-  \fill[Accent]
-    ([yshift=0cm]current page.south west) --
-    ([yshift=4.2cm]current page.south west) --
-    ([xshift=8cm, yshift=2.8cm]current page.south west) --
-    ([xshift=0cm]current page.south east) --
-    (current page.south east) -- cycle;
-  \fill[AccentDark]
-    ([yshift=0cm]current page.south west) --
-    ([yshift=1.6cm]current page.south west) --
-    ([xshift=14cm, yshift=0.6cm]current page.south west) --
-    (current page.south east) -- cycle;
-  \node[anchor=north west, text=white, font=\LARGE\bfseries]
-    at ([xshift=2.2cm, yshift=-2.2cm]current page.north west)
-    {POUYA CLOUD};
-  \node[anchor=north west, text=AccentSoft, font=\small]
-    at ([xshift=2.2cm, yshift=-3.0cm]current page.north west)
-    {INTELLIGENT HYBRID MARKETPLACE};
-\end{tikzpicture}
+\PouyaDarkCover
+  {Phase~1}
+  {Software Engineering Document}
+  {Vision \textperiodcentered{} Scope \textperiodcentered{} Requirements \textperiodcentered{} Architecture}
+  {Vision, Scope \& Requirements (Phase 1)}
+  {\PouyaCoverPill{ARCHIVE}\hspace{0.6em}long original draft}
+  {0.1.0}
+  {English}
+  {2026-08-01}
+  {Prepared from kickoff meeting notes \textperiodcentered{} Engineering lifecycle Phase~1}
 
-\vspace*{4.8cm}
-\begin{english}
-\color{white}
-\noindent{\fontsize{28}{34}\selectfont\bfseries Phase~1}\\[0.35em]
-\noindent{\fontsize{26}{32}\selectfont\bfseries Software Engineering Document}\\[0.75em]
-\noindent{\Large Vision \textperiodcentered{} Scope \textperiodcentered{} Requirements \textperiodcentered{} Architecture}\\[1.1em]
-\end{english}
-
-\begin{metakv}
-\begin{english}
-\color{Ink}%
-\metarow{Document type}{Vision, Scope \& Requirements (Phase 1)}
-\metarow{Status}{\pill{DRAFT}\hspace{0.6em}post kickoff meeting}
-\metarow{Version}{0.1.0}
-\metarow{Language}{English}
-\metarowlast{Last updated}{2026-08-01}
-\end{english}
-\end{metakv}
-
-\vfill
-\noindent{\color{AccentSoft}\small Prepared from kickoff meeting notes \textperiodcentered{} Engineering lifecycle Phase~1}
 \color{Ink}
-\end{titlepage}
 
 % ─── TOC ────────────────────────────────────────────────────────
 \tableofcontents

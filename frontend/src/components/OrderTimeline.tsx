@@ -52,7 +52,7 @@ export function OrderTimeline({
   return (
     <section className="overflow-hidden rounded-[24px] border border-line/60 bg-gradient-to-bl from-panel/90 via-panel/70 to-ink/40 p-5 shadow-soft sm:p-6">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <p className="font-display text-sm font-semibold tracking-tight text-white">
+        <p className="font-display text-sm font-semibold tracking-tight text-fg">
           {title}
         </p>
         {currentIndex >= 0 && (
@@ -92,9 +92,9 @@ export function OrderTimeline({
                 className={[
                   "flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition duration-300",
                   current
-                    ? "bg-warm text-white shadow-glow-warm ring-4 ring-warm/25"
+                    ? "bg-warm text-fg shadow-glow-warm ring-4 ring-warm/25"
                     : done
-                      ? "bg-accent text-white shadow-glow-accent"
+                      ? "bg-accent text-fg shadow-glow-accent"
                       : skipped
                         ? "bg-white/5 text-mute/50 line-through"
                         : "border border-white/15 bg-ink/70 text-mute",
@@ -108,7 +108,7 @@ export function OrderTimeline({
                   current
                     ? "font-semibold text-warm"
                     : done
-                      ? "font-medium text-white/90"
+                      ? "font-medium text-fg/90"
                       : "text-mute",
                 ].join(" ")}
               >
@@ -140,9 +140,9 @@ export function OrderTimeline({
                 className={[
                   "relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                   current
-                    ? "bg-warm text-white shadow-glow-warm ring-4 ring-warm/20"
+                    ? "bg-warm text-fg shadow-glow-warm ring-4 ring-warm/20"
                     : done
-                      ? "bg-accent text-white"
+                      ? "bg-accent text-fg"
                       : "border border-white/15 bg-ink/80 text-mute",
                 ].join(" ")}
               >
@@ -154,7 +154,7 @@ export function OrderTimeline({
                     current
                       ? "text-sm font-semibold text-warm"
                       : done
-                        ? "text-sm font-medium text-white/90"
+                        ? "text-sm font-medium text-fg/90"
                         : "text-sm text-mute"
                   }
                 >

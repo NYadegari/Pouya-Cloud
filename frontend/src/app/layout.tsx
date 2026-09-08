@@ -14,13 +14,18 @@ export const metadata: Metadata = {
   description: "فروشگاه هوشمند پویا کلود",
 };
 
+const themeInitScript = `(function(){try{var t=localStorage.getItem("pc-theme");if(t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" className={`dark ${vazirmatn.variable}`}>
+    <html lang="fa" dir="rtl" className={vazirmatn.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={`${vazirmatn.className} font-sans antialiased`}>
         {children}
       </body>

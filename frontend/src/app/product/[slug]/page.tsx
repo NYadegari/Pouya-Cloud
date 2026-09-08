@@ -51,7 +51,7 @@ function AvatarMark({
       ? "border-accent/35 bg-accent/15 text-accent"
       : tone === "warm"
         ? "border-warm/35 bg-warm/10 text-warm"
-        : "border-line/70 bg-white/5 text-white/80";
+        : "border-line/70 bg-white/5 text-fg/80";
   return (
     <span
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${toneClass}`}
@@ -111,7 +111,7 @@ function ProductMiniCard({ p }: { p: Product }) {
         )}
       </div>
       <div className="space-y-1 p-3">
-        <p className="line-clamp-2 text-xs leading-5 text-white/90">{p.title}</p>
+        <p className="line-clamp-2 text-xs leading-5 text-fg/90">{p.title}</p>
         <p className="text-sm font-semibold" dir="ltr">
           {formatPrice(p.price, p.currency)}
         </p>
@@ -461,11 +461,11 @@ export default function ProductPage() {
           <div className="animate-in space-y-10">
             {/* Breadcrumb */}
             <nav className="flex flex-wrap items-center gap-2 text-xs text-mute">
-              <Link href="/" className="hover:text-white">
+              <Link href="/" className="hover:text-fg">
                 خانه
               </Link>
               <span>/</span>
-              <Link href="/shop" className="hover:text-white">
+              <Link href="/shop" className="hover:text-fg">
                 فروشگاه
               </Link>
               {product.category && (
@@ -473,14 +473,14 @@ export default function ProductPage() {
                   <span>/</span>
                   <Link
                     href={`/shop?category=${encodeURIComponent(product.category)}`}
-                    className="hover:text-white"
+                    className="hover:text-fg"
                   >
                     {product.categoryLabel || product.category}
                   </Link>
                 </>
               )}
               <span>/</span>
-              <span className="line-clamp-1 text-white/70">{product.title}</span>
+              <span className="line-clamp-1 text-fg/70">{product.title}</span>
             </nav>
 
             {/* Hero: gallery + buy box */}
@@ -510,26 +510,32 @@ export default function ProductPage() {
                     </div>
                   )}
                   <div className="absolute inset-x-0 top-0 flex flex-wrap gap-2 p-3">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium backdrop-blur-md ${
-                        product.source === "owned"
-                          ? "bg-accent/25 text-accent"
-                          : "bg-black/50 text-mute"
-                      }`}
-                    >
-                      {product.source === "owned"
-                        ? "موجودی خودی"
-                        : "پیشنهاد بیرونی"}
-                    </span>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs backdrop-blur-md ${
-                        displayInStock
-                          ? "bg-black/45 text-mute"
-                          : "bg-red-500/30 text-red-200"
-                      }`}
-                    >
-                      {displayInStock ? "موجود در انبار" : "ناموجود"}
-                    </span>
+                    {product.source === "owned" ? (
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-medium backdrop-blur-md ${
+                          displayInStock
+                            ? "bg-accent/25 text-accent"
+                            : "bg-red-500/30 text-red-200"
+                        }`}
+                      >
+                        {displayInStock ? "موجود در انبار" : "ناموجود"}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-mute backdrop-blur-md">
+                          پیشنهاد بیرونی
+                        </span>
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs backdrop-blur-md ${
+                            displayInStock
+                              ? "bg-black/45 text-mute"
+                              : "bg-red-500/30 text-red-200"
+                          }`}
+                        >
+                          {displayInStock ? "موجود در انبار" : "ناموجود"}
+                        </span>
+                      </>
+                    )}
                     {product.featured && (
                       <span className="rounded-full bg-warm/20 px-3 py-1 text-xs text-warm backdrop-blur-md">
                         پیشنهاد ویژه
@@ -621,7 +627,7 @@ export default function ProductPage() {
                     <div className="mb-5 space-y-3">
                       <p className="text-sm text-mute">
                         رنگ:{" "}
-                        <span className="text-white">
+                        <span className="text-fg">
                           {selectedVariant?.name || "انتخاب کنید"}
                         </span>
                       </p>
@@ -640,8 +646,8 @@ export default function ProductPage() {
                               }}
                               className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
                                 active
-                                  ? "border-accent bg-accent/10 text-white"
-                                  : "border-line/70 text-mute hover:border-accent/40 hover:text-white"
+                                  ? "border-accent bg-accent/10 text-fg"
+                                  : "border-line/70 text-mute hover:border-accent/40 hover:text-fg"
                               } ${!v.inStock ? "opacity-50" : ""}`}
                             >
                               <span
@@ -758,8 +764,8 @@ export default function ProductPage() {
                           }}
                           className={`relative px-4 py-3 text-sm transition ${
                             detailTab === id
-                              ? "font-medium text-white"
-                              : "text-mute hover:text-white"
+                              ? "font-medium text-fg"
+                              : "text-mute hover:text-fg"
                           }`}
                         >
                           {label}
@@ -774,7 +780,7 @@ export default function ProductPage() {
                   <div className="space-y-10">
                     {/* Intro */}
                     <div id="pdp-intro" className="scroll-mt-28 space-y-3">
-                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-white">
+                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-fg">
                         معرفی
                       </h2>
                       <div
@@ -798,10 +804,10 @@ export default function ProductPage() {
 
                     {/* Expert */}
                     <div id="pdp-expert" className="scroll-mt-28 space-y-3">
-                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-white">
+                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-fg">
                         بررسی تخصصی
                       </h2>
-                      <h3 className="text-sm font-medium text-white/90">
+                      <h3 className="text-sm font-medium text-fg/90">
                         {product.title}
                       </h3>
                       <div
@@ -825,7 +831,7 @@ export default function ProductPage() {
 
                     {/* Specs */}
                     <div id="pdp-specs" className="scroll-mt-28 space-y-4">
-                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-white">
+                      <h2 className="border-b border-accent/40 pb-2 font-display text-lg font-semibold text-fg">
                         مشخصات
                       </h2>
                       {product.specs?.groups && product.specs.groups.length > 0 ? (
@@ -850,7 +856,7 @@ export default function ProductPage() {
                                         <th className="w-[38%] px-4 py-3 text-right font-normal text-mute">
                                           {row.key}
                                         </th>
-                                        <td className="px-4 py-3 text-white/90">
+                                        <td className="px-4 py-3 text-fg/90">
                                           {row.value}
                                         </td>
                                       </tr>
@@ -869,7 +875,7 @@ export default function ProductPage() {
                     {/* Reviews */}
                     <div id="pdp-reviews" className="scroll-mt-28 space-y-5">
                       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-accent/40 pb-2">
-                        <h2 className="font-display text-lg font-semibold text-white">
+                        <h2 className="font-display text-lg font-semibold text-fg">
                           دیدگاه‌ها
                         </h2>
                         <p className="text-xs text-mute">
@@ -883,7 +889,7 @@ export default function ProductPage() {
                       <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
                         <div className="flex flex-col items-center justify-center rounded-2xl border border-line/60 bg-gradient-to-b from-panel/70 to-ink/40 px-4 py-5 text-center">
                           <p
-                            className="font-display text-4xl font-semibold tracking-tight text-white"
+                            className="font-display text-4xl font-semibold tracking-tight text-fg"
                             dir="ltr"
                           >
                             {(product.rating || 0).toFixed(1)}
@@ -920,7 +926,7 @@ export default function ProductPage() {
 
                       <div className="space-y-4 rounded-2xl border border-line/60 bg-panel/25 p-4 sm:p-5">
                         <div>
-                          <p className="text-sm font-medium text-white">
+                          <p className="text-sm font-medium text-fg">
                             دیدگاه خود را بنویسید
                           </p>
                           <p className="mt-1 text-xs text-mute">
@@ -934,7 +940,7 @@ export default function ProductPage() {
                             </p>
                             <Link
                               href={`/auth?next=/product/${product.slug}`}
-                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
+                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-fg"
                             >
                               ورود / ثبت‌نام
                             </Link>
@@ -976,7 +982,7 @@ export default function ProductPage() {
 
                       {reviews.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
-                          <p className="text-sm text-white/80">
+                          <p className="text-sm text-fg/80">
                             هنوز دیدگاهی ثبت نشده
                           </p>
                           <p className="mt-1 text-xs text-mute">
@@ -992,7 +998,7 @@ export default function ProductPage() {
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                      <p className="text-sm font-medium text-white/90">
+                                      <p className="text-sm font-medium text-fg/90">
                                         {r.user?.name || "کاربر"}
                                       </p>
                                       <div className="mt-1">
@@ -1017,7 +1023,7 @@ export default function ProductPage() {
                     {/* Q&A */}
                     <div id="pdp-qa" className="scroll-mt-28 space-y-5">
                       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-accent/40 pb-2">
-                        <h2 className="font-display text-lg font-semibold text-white">
+                        <h2 className="font-display text-lg font-semibold text-fg">
                           پرسش و پاسخ
                         </h2>
                         <p className="text-xs text-mute">
@@ -1031,7 +1037,7 @@ export default function ProductPage() {
 
                       <div className="space-y-3 rounded-2xl border border-line/60 bg-panel/25 p-4 sm:p-5">
                         <div>
-                          <p className="text-sm font-medium text-white">
+                          <p className="text-sm font-medium text-fg">
                             سؤال خود را بپرسید
                           </p>
                           <p className="mt-1 text-xs text-mute">
@@ -1045,7 +1051,7 @@ export default function ProductPage() {
                             </p>
                             <Link
                               href={`/auth?next=/product/${product.slug}`}
-                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white"
+                              className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-fg"
                             >
                               ورود / ثبت‌نام
                             </Link>
@@ -1080,7 +1086,7 @@ export default function ProductPage() {
 
                       {questions.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
-                          <p className="text-sm text-white/80">
+                          <p className="text-sm text-fg/80">
                             هنوز پرسشی ثبت نشده
                           </p>
                           <p className="mt-1 text-xs text-mute">
@@ -1106,14 +1112,14 @@ export default function ProductPage() {
                                       <span className="rounded-md bg-warm/10 px-2 py-0.5 text-[11px] font-medium text-warm">
                                         پرسش
                                       </span>
-                                      <span className="text-sm font-medium text-white/90">
+                                      <span className="text-sm font-medium text-fg/90">
                                         {q.user?.name || "کاربر"}
                                       </span>
                                       <span className="text-xs text-mute">
                                         · {formatDate(q.createdAt)}
                                       </span>
                                     </div>
-                                    <p className="mt-2 text-sm leading-7 text-white/90">
+                                    <p className="mt-2 text-sm leading-7 text-fg/90">
                                       {q.body}
                                     </p>
                                   </div>
@@ -1200,7 +1206,7 @@ export default function ProductPage() {
                       {product.warranty && <p>گارانتی: {product.warranty}</p>}
                       <p>
                         {displayInStock
-                          ? "موجود در انبار فروشنده"
+                          ? "موجود در انبار"
                           : "ناموجود"}
                       </p>
                     </div>
@@ -1240,7 +1246,7 @@ export default function ProductPage() {
                   پیشنهادهای جایگزین
                 </h2>
                 <p className="text-sm text-mute">
-                  گزینه‌های مشابه از موجودی خودی یا منابع بیرونی
+                  گزینه‌های مشابه از موجودی فروشگاه یا منابع بیرونی
                 </p>
                 <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
                   {alternatives.map((p) => (
@@ -1265,7 +1271,7 @@ export default function ProductPage() {
             )}
 
             <div className="text-center">
-              <Link href="/shop" className="text-sm text-mute hover:text-white">
+              <Link href="/shop" className="text-sm text-mute hover:text-fg">
                 ← بازگشت به فروشگاه
               </Link>
             </div>

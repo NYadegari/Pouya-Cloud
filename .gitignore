@@ -36,3 +36,7 @@ npm-debug.log*
 *.toc
 *.xdv
 *.synctex.gz
+
+# Internship report (local only)
+docs/reports/internship/
+docs/internship report/

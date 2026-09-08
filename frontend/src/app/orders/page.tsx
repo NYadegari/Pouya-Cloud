@@ -243,7 +243,7 @@ export default function OrdersPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-white/90">
+                    <p className="text-sm font-medium text-fg/90">
                       {o.title}
                     </p>
                     <p className="mt-1 text-sm text-accent/90">

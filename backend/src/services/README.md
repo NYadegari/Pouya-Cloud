@@ -8,6 +8,7 @@ Domain-oriented layout (avoid dumping every module at the root):
 | `staff/` | Roles, permissions, staff account lifecycle |
 | `catalog/` | Product store, PDP serialization, catalog seed |
 | `rag/` | Smart search, embeddings, vectors, recommendations |
+| `orders/` | Order / custom-order status lifecycle |
 | `alerts/` | Price / availability alerts |
 
 Import example:

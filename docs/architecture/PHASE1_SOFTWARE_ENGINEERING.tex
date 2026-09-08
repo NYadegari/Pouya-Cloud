@@ -1,6 +1,6 @@
 % !TEX program = xelatex
-% Pouya Cloud — Phase 1 SE overview (balanced length)
-% Compile: cd docs/architecture && latexmk -xelatex PHASE1_SOFTWARE_ENGINEERING.tex
+% Pouya Cloud --- Phase 1 SE overview (as implemented)
+% Compile: cd docs/architecture && xelatex PHASE1_SOFTWARE_ENGINEERING.tex && xelatex PHASE1_SOFTWARE_ENGINEERING.tex
 \documentclass[11pt,a4paper]{article}
 
 \usepackage{fontspec}
@@ -27,16 +27,15 @@
 \usepackage{parskip}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{longtable}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage{hyperref}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{titlesec}
-\usepackage{graphicx}
+\usepackage{float}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, fit, calc}
+\usetikzlibrary{arrows.meta, positioning, fit, calc, shapes.geometric, shapes.multipart, shadows}
 
 \definecolor{Ink}{HTML}{0F172A}
 \definecolor{Muted}{HTML}{64748B}
@@ -44,6 +43,10 @@
 \definecolor{CodeBg}{HTML}{F1F5F9}
 \definecolor{BoxBg}{HTML}{F8FAFC}
 \definecolor{Line}{HTML}{CBD5E1}
+\definecolor{DbUsers}{HTML}{DBEAFE}
+\definecolor{DbCat}{HTML}{D1FAE5}
+\definecolor{DbExt}{HTML}{FEF3C7}
+\definecolor{DbOrd}{HTML}{FCE7F3}
 \color{Ink}
 
 \hypersetup{
@@ -62,7 +65,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{Muted}Pouya Cloud}
-\fancyhead[R]{\small\color{Muted}Phase 1 --- SE overview}
+\fancyhead[R]{\small\color{Muted}Phase 1 --- as implemented}
 \fancyfoot[C]{\small\color{Muted}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -83,23 +86,77 @@
 
 \newcommand{\faex}[1]{\textpersian{#1}}
 
+% UML helpers — path-node form (place after end coordinate, before ;)
+\newcommand{\seqlabel}[1]{%
+  node[
+    fill=white, draw=Accent!40, line width=0.4pt, rounded corners=1.5pt,
+    inner xsep=3.5pt, inner ysep=1.6pt,
+    font=\sffamily\footnotesize\bfseries, text=Ink,
+    midway, above=2.5pt
+  ] {#1}%
+}
+\newcommand{\seqlabelbelow}[1]{%
+  node[
+    fill=white, draw=Muted!50, line width=0.4pt, rounded corners=1.5pt,
+    inner xsep=3.5pt, inner ysep=1.6pt,
+    font=\sffamily\footnotesize\bfseries, text=Muted,
+    midway, below=2.5pt
+  ] {#1}%
+}
+\tikzset{
+  umlactor/.style={
+    circle, draw=Accent, fill=Accent!15, minimum size=0.78cm,
+    font=\scriptsize\bfseries, text=Ink, line width=0.8pt
+  },
+  umluc/.style={
+    ellipse, draw=Ink!55, fill=BoxBg, align=center,
+    font=\sffamily\scriptsize, inner sep=3pt,
+    minimum width=2.45cm, minimum height=0.78cm, line width=0.6pt
+  },
+  umlsys/.style={
+    draw=Accent!60, dashed, rounded corners=5pt, inner sep=10pt, line width=0.7pt
+  },
+  umllink/.style={-, Ink!45, line width=0.65pt},
+  seqbox/.style={
+    draw=Ink!70, fill=Accent!12, rounded corners=2pt,
+    font=\sffamily\scriptsize\bfseries, minimum width=1.42cm,
+    minimum height=0.55cm, text=Ink, line width=0.7pt
+  },
+  seqarr/.style={-{Latex[length=2.4mm, width=1.8mm]}, Accent!90!black, line width=0.9pt},
+  seqret/.style={-{Latex[length=2.1mm, width=1.6mm]}, Muted, line width=0.7pt, densely dashed},
+  classcard/.style={
+    draw=Accent!50, line width=0.65pt, rounded corners=3pt, align=center,
+    rectangle split, rectangle split parts=2,
+    rectangle split part fill={Accent!88, white},
+    every one node part/.style={text=white, font=\scriptsize\bfseries\sffamily, align=center},
+    every two node part/.style={text=Ink, font=\ttfamily\tiny, align=left},
+    minimum width=3.05cm, inner xsep=3pt, inner ysep=2pt
+  },
+  classedge/.style={-{Latex[length=2mm]}, Ink!55, line width=0.7pt},
+  classsoft/.style={-{Latex[length=2mm]}, Accent!75, line width=0.7pt, densely dashed},
+  edgelabel/.style={
+    fill=white, draw=Accent!45, line width=0.35pt, rounded corners=1.2pt,
+    inner xsep=3pt, inner ysep=1.4pt,
+    font=\sffamily\scriptsize\bfseries, text=Accent!85!black
+  }
+}
+
+\input{../_shared/pouya-cover.tex}
+
 \begin{document}
 
-\begin{center}
-  {\LARGE\bfseries Pouya Cloud}\\[0.4em]
-  {\Large Software Engineering Overview}\\[0.25em]
-  {\large Phase 1 --- Architecture \& Subsystems}\\[0.9em]
-  {\small\color{Muted}
-    Version 0.2.0 \quad\textbullet\quad August 2026 \quad\textbullet\quad
-    Trimmed from the full SE draft
-  }
-\end{center}
+\PouyaDarkCover
+  {Phase~1}
+  {Software Engineering Overview}
+  {Architecture \textperiodcentered{} Databases \textperiodcentered{} Auth \textperiodcentered{} Staff \textperiodcentered{} Search}
+  {Architecture overview (as implemented)}
+  {\PouyaCoverPill{CURRENT}\hspace{0.6em}matches running codebase}
+  {0.3.1}
+  {English}
+  {2026-09-07}
+  {Modular monolith \textperiodcentered{} four SQLite databases \textperiodcentered{} UML diagrams}
 
-\noindent
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \textbf{Related} & Locked auth: \texttt{PHASE0\_DECISIONS.md}\\
-  \textbf{Archive} & Long original: \texttt{PHASE1\_SOFTWARE\_ENGINEERING.full.*}\\
-\end{tabularx}
+\color{Ink}
 
 \tableofcontents
 \newpage
@@ -107,721 +164,700 @@
 % ────────────────────────────────────────────────────────────────
 \section{Executive summary}
 
-\textbf{Pouya Cloud} is a \textbf{hybrid intelligent marketplace}:
+\textbf{Pouya Cloud} is a \textbf{hybrid intelligent marketplace} running today as a
+modular monolith (Next.js + Express) with \textbf{four physical SQLite databases}.
 
-\begin{itemize}
-  \item Sell \textbf{owned} catalog products.
-  \item Discover and surface \textbf{external} offers (e.g.\ Digikala, Divar, Technolife) when useful.
-  \item Support \textbf{natural-language} search (Persian / English) via NLP + vector similarity.
-  \item Personalize the home feed from a \textbf{first-party} digital behavior profile.
-  \item Track guests with cookies; require login mainly at checkout, custom order, or alert activation.
-  \item Rank results as: \textbf{owned in-stock $\rightarrow$ owned OOS $\rightarrow$ external}.
-\end{itemize}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+  \toprule
+  \textbf{Capability} & \textbf{Status} \\
+  \midrule
+  Owned catalog + checkout & Implemented (\texttt{catalog.db} + \texttt{orders.db}) \\
+  External offers in search & Implemented (\texttt{external.db}; seeded --- live crawl adapters not yet) \\
+  NL / semantic search (RAG) & Implemented (local E5; SQLite cosine or optional Qdrant) \\
+  Guest $\rightarrow$ OTP buyer merge & Implemented (\texttt{pc\_sid} + \texttt{pc\_token}) \\
+  Personalized home & Implemented (first-party events + \texttt{/api/home}) \\
+  Multi-shop staff RBAC & Implemented (\texttt{/staff/*}, cookie \texttt{pc\_admin}) \\
+  Order lifecycle & Implemented (\texttt{pending\_approval} $\rightarrow$ \texttt{delivered}) \\
+  Four SQLite databases & Implemented (see §\ref{sec:dbs}) \\
+  \bottomrule
+\end{tabularx}
 
-This document covers vision, architecture (including a microservice-oriented module map), frontend, backend, OTP, databases for owned and outer products, crawl engine, search, and roadmap --- without the full formal appendices of the long draft.
+Smart-search ranking preference:
+\textbf{owned in-stock $\rightarrow$ owned OOS $\rightarrow$ external}.
 
 % ────────────────────────────────────────────────────────────────
 \section{Problem \& goals}
 
 \subsection{Problem}
-Shoppers jump between stores, struggle with rigid keyword filters when intent is fuzzy
-(e.g.\ \faex{لپتاپ دانشجویی سبک زیر ۴۰ میلیون}),
-miss price drops, and receive generic recommendations.
+Shoppers bounce between stores, struggle with rigid keyword filters on fuzzy Persian
+intent (e.g.\ \faex{لپتاپ دانشجویی سبک زیر ۴۰ میلیون}), miss alternatives when stock is
+empty, and get weak personalization.
 
 \subsection{Goals}
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
   \textbf{Goal} & \textbf{Meaning} \\
   \midrule
-  Unify discovery & One search surface over owned + external inventories \\
+  Unify discovery & One search over owned + external \\
   Semantic search & Natural language, not only exact keywords \\
-  Own stock first & Prefer what we can fulfill, still show alternatives \\
-  Progressive auth & Browse as guest; OTP when identity is needed \\
-  Personalize & Feed from on-site searches, views, and cart \\
+  Own stock first & Prefer what we can fulfill \\
+  Progressive auth & Browse as guest; OTP when needed \\
+  Personalize & Feed from on-site searches, views, cart \\
+  Real ops roles & Platform + shop staff with scoped permissions \\
   \bottomrule
 \end{tabularx}
 
-\subsection{Scope}
-\textbf{In scope:} owned catalog, semantic search, crawl/ingest of external offers,
-guest$\rightarrow$user merge, personalized feed, alerts, custom orders, admin tools.
+\subsection{Scope (current code)}
+\textbf{In:} owned catalog, semantic search, external offer store + search merge,
+guest$\rightarrow$user merge, personalized feed, alerts, catalog/custom orders,
+staff portal (six roles), product reviews \& Q\&A.
 
-\textbf{Out of scope (for now):} third-party sellers on our platform, native mobile apps,
-checking out on Digikala for the user, and a full legal-compliance implementation workstream
-(design awareness remains required).
+\textbf{Not built yet:} live marketplace crawl workers/adapters, Redis/BullMQ queues,
+native apps, checking out on third-party sites for the user, PostgreSQL production cutover
+(schemas are swap-ready).
 
 % ────────────────────────────────────────────────────────────────
-\section{System overview \& microservices}
+\section{Runtime topology}
 
-MVP ships as a \textbf{modular monolith} (Express modules) with clear boundaries so
-components can split into services later. Target topology:
+Ports: Next.js \textbf{3000}, Express API \textbf{4000}, optional Qdrant \textbf{6333}.
+Browser calls \texttt{/api/*}; Next rewrites to the API.
 
 \begin{center}
 \begin{tikzpicture}[
-  font=\small,
-  box/.style={draw=Line, fill=BoxBg, rounded corners=2pt, align=center, inner sep=6pt},
-  db/.style={draw=Accent, fill=Accent!8, rounded corners=2pt, align=center, inner sep=6pt},
+  font=\footnotesize,
+  box/.style={draw=Line, fill=BoxBg, rounded corners=2pt, align=center, inner sep=5pt, minimum height=0.85cm},
+  db/.style={draw=Accent, rounded corners=2pt, align=center, inner sep=5pt, minimum width=2.0cm},
   arr/.style={-Latex, thick, color=Muted}
 ]
-  \node[box] (web) {Browser / Admin\\(Next.js)};
-  \node[box, right=1.2cm of web] (api) {API / BFF};
-  \node[box, right=1.2cm of api] (auth) {Auth (OTP)};
+  \node[box, minimum width=3.2cm] (web) {Browser\\Next.js :3000};
+  \node[box, right=1.4cm of web, minimum width=3.2cm] (api) {Express API :4000\\routes + services};
+  \draw[arr] (web) -- node[above, font=\scriptsize\color{Muted}]{/api/* rewrite} (api);
 
-  \node[box, below=1.1cm of api] (cat) {Catalog};
-  \node[box, left=0.7cm of cat] (ord) {Orders};
-  \node[box, right=0.7cm of cat] (sea) {Search / Embed};
-  \node[box, below=0.85cm of cat] (prof) {Profile / Recs};
-  \node[box, left=0.7cm of prof] (alert) {Alerts};
-  \node[box, right=0.7cm of prof] (crawl) {Crawl / Ingest};
+  \node[box, below=1.0cm of api, minimum width=2.4cm] (svc) {Domain services\\auth / catalog / rag\\staff / orders / alerts};
+  \draw[arr] (api) -- (svc);
 
-  \node[db, below=1.0cm of alert] (owndb) {Owned Product DB\\(+ users, orders)};
-  \node[db, below=1.0cm of crawl] (extdb) {External Offer DB\\(+ crawl jobs)};
-  \node[db, below=1.0cm of sea] (vdb) {Vector DB\\(Qdrant)};
+  \node[db, fill=DbUsers, below left=1.15cm and 2.6cm of svc] (u) {\texttt{users.db}\\PII + staff};
+  \node[db, fill=DbCat, below left=1.15cm and 0.55cm of svc] (c) {\texttt{catalog.db}\\owned SKUs};
+  \node[db, fill=DbExt, below right=1.15cm and 0.55cm of svc] (e) {\texttt{external.db}\\offers};
+  \node[db, fill=DbOrd, below right=1.15cm and 2.6cm of svc] (o) {\texttt{orders.db}\\ledger};
+  \node[box, below=2.55cm of svc, draw=Accent, fill=Accent!10] (q) {Qdrant (optional ANN)};
 
-  \draw[arr] (web) -- (api);
-  \draw[arr] (api) -- (auth);
-  \draw[arr] (api) -- (cat);
-  \draw[arr] (api) -- (ord);
-  \draw[arr] (api) -- (sea);
-  \draw[arr] (api) -- (prof);
-  \draw[arr] (api) -- (alert);
-  \draw[arr] (crawl) -- (extdb);
-  \draw[arr] (cat) -- (owndb);
-  \draw[arr] (ord) -- (owndb);
-  \draw[arr] (sea) -- (vdb);
-  \draw[arr] (crawl) -- (sea);
+  \draw[arr] (svc) -- (u);
+  \draw[arr] (svc) -- (c);
+  \draw[arr] (svc) -- (e);
+  \draw[arr] (svc) -- (o);
+  \draw[arr] (svc) -- (q);
 \end{tikzpicture}
 \end{center}
 
+Boot side-effects: catalog seed, staff/demo marketplace seed, warm neural embedder,
+ensure product embeddings.
+
+% ────────────────────────────────────────────────────────────────
+\section{Frontend (Next.js App Router)}
+
+Thin client: presentation + cart/signals. Ranking and auth rules live on the API.
+
+\subsection{Buyer routes}
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Module / future service} & \textbf{Responsibility} \\
+  \textbf{Route} & \textbf{Purpose} \\
   \midrule
-  Frontend (Next.js) & Storefront, search UI, home, checkout, RTL \\
-  API / BFF & HTTP edge, cookies, rate limits \\
-  Auth & OTP, sessions, guest merge \\
-  Catalog & Owned SKUs, stock, price, media \\
-  Search / Embedding & Intent, ANN retrieval, ranking \\
-  Crawl / Ingest & External sources $\rightarrow$ normalized offers \\
-  Profile / Recommendations & Events, home sections \\
-  Alerts / Notifications & Criteria match $\rightarrow$ Email / SMS \\
-  Orders & Checkout + custom requests \\
-  Admin & Catalog CRUD, crawl ops, order status \\
+  \texttt{/} $\rightarrow$ \texttt{/shop} & Catalog browse \\
+  \texttt{/product/[slug]} & PDP (reviews / Q\&A) \\
+  \texttt{/for-you}, home signals & Personalized sections \\
+  \texttt{/cart}, \texttt{/checkout/[id]} & Cart $\rightarrow$ checkout \\
+  \texttt{/auth} & Buyer OTP \\
+  \texttt{/account} & Profile / sessions \\
+  \texttt{/orders}, \texttt{/orders/[id]} & Catalog orders \\
+  \texttt{/orders/request/[id]} & Custom-order detail \\
   \bottomrule
 \end{tabularx}
 
-\paragraph{Current implementation note.}
-API and modules run in one Node process; the product/user DB is Prisma + SQLite
-(Postgres-ready); vectors use \textbf{Qdrant} (optional) with SQLite JSON fallback.
-Crawl workers and a dedicated external-offer store are the next scale-out step.
-
-% ────────────────────────────────────────────────────────────────
-\section{Frontend (Next.js)}
-
+\subsection{Staff routes (canonical)}
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Concern} & \textbf{Approach} \\
+  \textbf{Route} & \textbf{Purpose} \\
   \midrule
-  Framework & Next.js App Router, RTL-ready UI \\
-  Key routes & \texttt{/}, \texttt{/shop}, \texttt{/product/[slug]}, \texttt{/auth}, \texttt{/orders}, \texttt{/staff/login} \\
-  Auth UX & OTP screens; guest browsing until gated actions \\
-  Search & Keyword + smart (NL) search against the API \\
-  Home & Client sends recent signals $\rightarrow$ personalized sections \\
-  Cart & Client cart; checkout requires auth \\
-  API access & Same-origin \texttt{/api} rewrite/proxy to Express \\
+  \texttt{/staff/login} & Username/password + role picker \\
+  \texttt{/staff/apply} & Public super-seller application \\
+  \texttt{/staff/superadmin}, \texttt{/staff/admin}, \texttt{/staff/ops} & Platform panels \\
+  \texttt{/staff/[shopId]/\{super-seller,seller,support\}} & Shop-scoped panels \\
+  \texttt{/admin}, \texttt{/admin/login} & Legacy redirects $\rightarrow$ staff \\
   \bottomrule
 \end{tabularx}
 
-The frontend stays thin: presentation and light client state. Ranking, intent parsing,
-and catalog rules live on the backend.
-
 % ────────────────────────────────────────────────────────────────
-\section{Backend}
+\section{Backend layout}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
   \textbf{Concern} & \textbf{Approach} \\
   \midrule
   Runtime & Node.js, Express~5, ESM \\
-  Structure & Route modules (\texttt{auth}, \texttt{catalog}, \texttt{home}, \texttt{orders}, \texttt{admin}) + services \\
-  Validation & Zod on inputs \\
-  ORM & Prisma \\
-  Security & HttpOnly cookies; OTP rate limits; admin JWT separate from user JWT \\
-  Jobs (planned) & Queue workers for crawl, re-embed, alert evaluation \\
+  Edge middleware & CORS $\rightarrow$ JSON $\rightarrow$ cookies $\rightarrow$ morgan $\rightarrow$
+    \texttt{guestSession} $\rightarrow$ \texttt{optionalAuth} $\rightarrow$ \texttt{optionalAdmin} \\
+  Routes & \texttt{auth}, \texttt{me}, \texttt{events}, \texttt{catalog} (+\,\texttt{productSocial}),
+    \texttt{feed}, \texttt{home}, \texttt{orders}, \texttt{custom-orders}, \texttt{alerts}, \texttt{admin} \\
+  Services & Domain folders under \texttt{backend/src/services/} \\
+  ORM & Four Prisma clients + \texttt{prisma} facade in \texttt{db.js} \\
+  Security & Buyer JWT \texttt{pc\_token}; staff JWT \texttt{pc\_admin}; OTP limits; scrypt passwords \\
   \bottomrule
 \end{tabularx}
 
-\subsection{Important APIs (summary)}
+\subsection{Service folders (actual)}
+\begin{lstlisting}
+backend/src/services/
+  auth/       otp, session, merge, profile, delivery, sms/
+  staff/      permissions, staffAccounts, sellerApplications, demoMarketplace
+  catalog/    catalogStore, productDetail, seed
+  rag/        embeddingService, vectorStore, ragSearch, embedders,
+              intentParser, recommendations, ...
+  orders/     orderLifecycle
+  alerts/     alerts
+\end{lstlisting}
+
+\subsection{Route prefixes}
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Area} & \textbf{Examples} \\
+  \textbf{Prefix} & \textbf{Responsibility} \\
   \midrule
-  Auth & \texttt{POST /api/auth/otp/request}, \texttt{otp/verify}, \texttt{register}, \texttt{login}, \texttt{logout} \\
-  Catalog & browse, \texttt{smart-search}, product by id/slug \\
-  Home & \texttt{POST /api/home} with behavior signals \\
-  Orders & create / list / cancel (authenticated) \\
-  Admin & product CRUD, reindex, vector sync, order status \\
+  \texttt{GET /health} & Liveness + DB names \\
+  \texttt{/api/auth} & Buyer OTP \\
+  \texttt{/api/me} & Profile, sessions, export/delete \\
+  \texttt{/api/events} & Behavior events \\
+  \texttt{/api/catalog} & Browse, search, PDP, reviews, Q\&A \\
+  \texttt{/api/feed}, \texttt{/api/home} & Feed / recommendations \\
+  \texttt{/api/orders}, \texttt{/api/custom-orders} & Commerce \\
+  \texttt{/api/alerts} & Watch alerts \\
+  \texttt{/api/admin} & Entire staff panel API \\
   \bottomrule
 \end{tabularx}
 
 % ────────────────────────────────────────────────────────────────
-\section{OTP \& authentication}
+\section{Authentication (two channels)}
 
-\textbf{Principle:} progressive engagement --- browse freely; authenticate when the action needs identity.
-
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \toprule
-  \textbf{Action} & \textbf{Auth required?} \\
-  \midrule
-  Browse / search / PDP & No (\texttt{pc\_sid} guest cookie) \\
-  Basic personalized home & No (cookie-backed profile) \\
-  Draft alert & Soft gate \\
-  Activate SMS/Email alert & Yes \\
-  Place order / custom order & Yes \\
-  Account / order history & Yes \\
-  \bottomrule
-\end{tabularx}
-
-\subsection{Locked decisions}
-See also \texttt{PHASE0\_DECISIONS.md}.
-
+\subsection{Buyer (progressive)}
 \begin{itemize}
-  \item Identity: exactly one of \textbf{email} or \textbf{phone} at signup time.
-  \item Method: \textbf{OTP only} (no password in early phases).
-  \item Guest cookie: \texttt{pc\_sid} (HttpOnly, SameSite=Lax, $\sim$180 days).
-  \item Session: \texttt{pc\_token} JWT (HttpOnly, $\sim$30 days).
-  \item On verify: merge guest profile + events (+ draft alerts) onto the user; rotate \texttt{pc\_sid}.
-  \item Phone OTP via Melipayamak; email OTP stub until a provider is chosen.
-  \item OTP safety: TTL, max verify attempts, cooldown, rate limit.
+  \item Cookie \texttt{pc\_sid}: guest id ($\sim$180d, HttpOnly, SameSite=Lax).
+  \item Cookie \texttt{pc\_token}: buyer JWT HS256 ($\sim$30d); \texttt{jti} $\leftrightarrow$ \texttt{AuthSession}.
+  \item Identity: exactly one of \textbf{email} or \textbf{phone} at OTP time.
+  \item On verify: merge guest profile + events (+ draft alerts) $\rightarrow$ \texttt{User}; rotate \texttt{pc\_sid}.
+  \item Phone OTP: Melipayamak; email OTP: console stub unless a provider is set.
+\end{itemize}
+
+\subsection{Staff (separate)}
+\begin{itemize}
+  \item Cookie \texttt{pc\_admin}: staff JWT \texttt{\{ sub, role, typ: "staff" \}}.
+  \item Username + password (scrypt); login body must include matching \textbf{role}.
+  \item Permissions: \texttt{services/staff/permissions.js}.
+  \item Customers never share \texttt{pc\_admin}; staff never use buyer OTP.
 \end{itemize}
 
 % ────────────────────────────────────────────────────────────────
-\section{Database --- our products (owned catalog)}
+\section{Four databases}\label{sec:dbs}
 
-Primary relational store for first-party commerce and identity.
+Cross-file foreign keys are \textbf{not} enforced by SQLite. Soft ids are stored as
+strings and hydrated in application code (\texttt{backend/src/db/hydrate.js}).
 
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \toprule
-  \textbf{Entity} & \textbf{Role} \\
-  \midrule
-  \texttt{Product} & Title, description, brand, category, price, stock, images, \texttt{source=owned}, embeddings \\
-  \texttt{User} & Account after OTP \\
-  \texttt{DigitalProfile} / \texttt{BehaviorEvent} & Guest \& user on-site behavior \\
-  \texttt{Order} & Checkout \\
-  \texttt{Alert} & Watch criteria (draft $\rightarrow$ active) \\
-  \texttt{Admin} / \texttt{AuthSession} & Ops login \& session revoke \\
-  \bottomrule
-\end{tabularx}
-
-\subsection{Owned product document (conceptual)}
-\begin{lstlisting}
-id, slug, title, description, brand, category
-price, currency, inStock, imageUrl
-source = owned
-embedding, embeddingModel, embeddingText
-\end{lstlisting}
-
-\textbf{Today:} SQLite via Prisma. \textbf{Target:} PostgreSQL without redesigning models.
-
-\textbf{Ranking:} always surface owned + external when matched; boost \textbf{owned + in stock}.
-
-% ────────────────────────────────────────────────────────────────
-\section{Database --- outer products (external offers)}
-
-A separate logical store (same Postgres cluster is fine; different tables/schema) for
-crawled marketplace offers. Must not be mixed with owned inventory semantics.
+\begin{center}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  db/.style={draw=Line, rounded corners=3pt, align=left, inner sep=7pt, text width=3.15cm},
+  lab/.style={font=\scriptsize\bfseries\color{Muted}}
+]
+  \node[db, fill=DbUsers] (u) {\textbf{users.db}\\User, AuthSession,\\DigitalProfile,\\BehaviorEvent, OTP,\\Alert, Seller, Admin};
+  \node[db, fill=DbCat, right=0.35cm of u] (c) {\textbf{catalog.db}\\Product (+\,embed),\\Review, Question,\\Answer};
+  \node[db, fill=DbExt, right=0.35cm of c] (e) {\textbf{external.db}\\ExternalOffer\\(+\,embed)};
+  \node[db, fill=DbOrd, right=0.35cm of e] (o) {\textbf{orders.db}\\Order,\\CustomOrderRequest};
+\end{tikzpicture}
+\end{center}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Entity} & \textbf{Role} \\
+  \textbf{DB} & \textbf{Why separate} \\
   \midrule
-  \texttt{ExternalOffer} & Source, URL, title, price, currency, availability snapshot, attrs \\
-  \texttt{CrawlSource} & Digikala / Divar / Technolife config, schedule, health \\
-  \texttt{CrawlJob} & Run logs: success rate, freshness, errors \\
-  \texttt{OfferChange} & Price/stock deltas for alert matching \\
+  users & PII + staff credentials isolated from catalog writes \\
+  catalog & Owned inventory + social; embeddings for owned SKUs \\
+  external & Offer index can grow/refresh without locking catalog \\
+  orders & Append-heavy ledger; no shared write lock with catalog \\
   \bottomrule
 \end{tabularx}
 
-\subsection{External offer document (conceptual)}
-\begin{lstlisting}
-id, source, externalUrl, title, brand?, category?
-price, currency, lastSeenAt, checksum
-normalizedAttrs (JSON)
-matchedOwnedProductId?     # optional link to our SKU
-embedding -> Vector DB (payload includes source)
-\end{lstlisting}
+\texttt{db.js} exports \texttt{usersDb}, \texttt{catalogDb}, \texttt{externalDb}, \texttt{ordersDb},
+plus a \texttt{prisma.*} facade. Legacy monolith schema is for one-time split only ---
+\textbf{not} used by the running API.
 
-\subsection{Rules}
-\begin{itemize}
-  \item Store \textbf{attribution} and \textbf{last-seen} timestamp (prices go stale).
-  \item Click-out to the source site --- we do \textbf{not} checkout on their behalf.
-  \item Dedupe by URL hash, GTIN/SKU if available, or fuzzy title+brand.
-  \item Index external docs in the \textbf{same vector collection} (with \texttt{source} in payload) so search is unified.
-\end{itemize}
+Soft references (examples): \texttt{Product.sellerId} $\rightarrow$ \texttt{Seller.id};
+\texttt{Order.userId} $\rightarrow$ \texttt{User.id};
+order line \texttt{productId} $\rightarrow$ catalog or external id.
 
 % ────────────────────────────────────────────────────────────────
-\section{Crawl engine}
+\section{Catalog, external offers, crawl gap}
 
-\subsection{Goals}
-Keep a fresh secondary index of external offers; normalize heterogeneous payloads;
-feed search, PDP fallback, and alerts.
+\textbf{Owned products} live in \texttt{catalog.db} (optional \texttt{sellerId} for shop scope).
 
-\subsection{Pipeline}
-\begin{enumerate}
-  \item \textbf{Schedule} --- per-source cron / queue.
-  \item \textbf{Fetch} --- rate-limited HTTP; robots awareness; prefer official APIs/affiliates.
-  \item \textbf{Parse} --- source adapters (\texttt{DigikalaAdapter}, \texttt{DivarAdapter}, \ldots).
-  \item \textbf{Normalize} --- map to \texttt{ExternalOffer} + canonical categories/attributes.
-  \item \textbf{Dedupe \& upsert} --- detect price/stock changes.
-  \item \textbf{Emit events} --- re-embed + alert evaluation.
-  \item \textbf{Monitor} --- freshness lag, block/ban signals, success rate.
-\end{enumerate}
+\textbf{External offers} live in \texttt{external.db} and are merged into browse/smart-search
+via \texttt{catalogStore} as \texttt{source: "external"}. Click-out only.
 
-\subsection{Adapter interface}
-\begin{lstlisting}
-CrawlSourceAdapter
-  fetchListing(query | category) -> raw[]
-  fetchProduct(url) -> raw
-  parse(raw) -> NormalizedOffer
-\end{lstlisting}
-
-\subsection{Legal / ops constraints}
-Prefer APIs over scraping; respect ToS and robots.txt; polite rates; do not store personal
-data from sources; display price as ``last seen''.
+\textbf{Crawl engine:} not implemented as workers/adapters yet. Demo/seed data (and admin
+CRUD) populate \texttt{external.db}. Target pipeline
+(schedule $\rightarrow$ fetch $\rightarrow$ adapters $\rightarrow$ upsert $\rightarrow$ re-embed $\rightarrow$ alerts)
+is the next scale-out step.
 
 % ────────────────────────────────────────────────────────────────
-\section{Semantic search \& vector store}
+\section{Semantic search \& vectors}
 
-\subsection{Pipeline}
-\begin{enumerate}
-  \item Parse intent (category, brand, budget, keywords) --- rules + optional LLM.
-  \item Embed the query (local multilingual E5 in the current build).
-  \item ANN retrieve from the vector DB (owned + external documents).
-  \item Apply hard filters (price, category, \ldots).
-  \item Re-rank: owned in-stock boost, profile affinity, keyword soft boost.
-  \item Return ranked list + short Persian explanation.
-\end{enumerate}
-
-\subsection{Why a vector database}
-Captures semantic similarity beyond exact keywords; supports a shared index for owned and
-outer products; enables similar-item and out-of-stock fallback via nearest neighbors.
+\begin{center}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  pipe/.style={draw=Line, fill=BoxBg, rounded corners=2pt, align=center, inner sep=4pt, text width=1.85cm},
+  arr/.style={-Latex, thick, color=Muted}
+]
+  \node[pipe] (q) {Query};
+  \node[pipe, right=0.35cm of q] (i) {Intent\\parse};
+  \node[pipe, right=0.35cm of i] (e) {Embed\\(E5 / \ldots)};
+  \node[pipe, right=0.35cm of e] (r) {Retrieve\\SQLite/Qdrant};
+  \node[pipe, right=0.35cm of r] (k) {Re-rank\\owned first};
+  \node[pipe, right=0.35cm of k] (h) {Hydrate\\rows};
+  \draw[arr] (q) -- (i);
+  \draw[arr] (i) -- (e);
+  \draw[arr] (e) -- (r);
+  \draw[arr] (r) -- (k);
+  \draw[arr] (k) -- (h);
+\end{tikzpicture}
+\end{center}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
   \textbf{Mode} & \textbf{Behavior} \\
   \midrule
-  \texttt{VECTOR\_STORE=qdrant} & HNSW ANN via Docker Compose \\
-  \texttt{VECTOR\_STORE=sqlite} & Cosine over JSON embeddings (dev / fallback) \\
+  \texttt{VECTOR\_STORE=sqlite} (default) & In-process cosine over JSON embeddings \\
+  \texttt{VECTOR\_STORE=qdrant} & HNSW ANN; rows stay in SQLite; fallback if Qdrant is down \\
   \bottomrule
 \end{tabularx}
 
-Product \textbf{rows} stay in relational databases; \textbf{vectors} live in Qdrant
-(or JSON fallback). Local sync:
-
-\begin{lstlisting}[language=bash]
-docker compose up -d qdrant
-cd backend && npm run vectors:sync
-\end{lstlisting}
+Default embedder: neural \texttt{Xenova/multilingual-e5-small}
+(\texttt{EMBED\_BACKEND}; optional OpenAI / hash).
 
 % ────────────────────────────────────────────────────────────────
 \section{Recommendations \& digital profile}
 
-\textbf{First-party only:} searches, views, cart adds, and category filters on \emph{our}
-site --- not the user's activity on Digikala or other third parties.
+First-party only: searches, views, cart, categories on this site.
+\texttt{/api/home} accepts structured \texttt{signals} and returns ranked sections.
+Guest events merge onto the user at OTP verify.
+
+% ────────────────────────────────────────────────────────────────
+\section{Orders \& alerts}
+
+\subsection{Order lifecycle}
+\begin{lstlisting}
+pending_approval -> awaiting_payment -> shipping -> delivered
+                 \-> cancelled (from pending_approval / awaiting_payment)
+\end{lstlisting}
+New catalog and custom orders start at \texttt{pending\_approval}.
+Pay only at \texttt{awaiting\_payment}. Platform staff drive status transitions;
+shop roles manage catalog/Q\&A for their shop.
+
+\subsection{Alerts}
+Draft $\rightarrow$ activate (auth) $\rightarrow$ \texttt{active}/\texttt{paused}.
+Channel delivery depends on SMS/email configuration.
+
+% ────────────────────────────────────────────────────────────────
+\section{Staff RBAC (summary)}
+
+\begin{lstlisting}
+Platform                         Shop (per Seller)
+---------                        ----------------
+superadmin                       super_seller
+   ├── admin                        ├── seller
+   └── ops                          └── support
+\end{lstlisting}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Signal} & \textbf{Use} \\
+  \textbf{Role} & \textbf{Highlights} \\
   \midrule
-  Searches & Per-query sections + round-robin personal mix \\
-  Product views & Continue browsing / similar items \\
-  Cart adds & Strong purchase-intent boost \\
-  Categories & Shop-filter affinity \\
+  \texttt{superadmin} & \texttt{*} including \texttt{staff:manage} \\
+  \texttt{admin} & Catalog, orders, vectors, seller-app approve --- no \texttt{staff:manage} \\
+  \texttt{ops} & Catalog + orders + external; no vectors/apps/staff \\
+  \texttt{super\_seller} & Shop catalog CRUD + shop staff \\
+  \texttt{seller} & Shop catalog write (no delete) \\
+  \texttt{support} & Shop Q\&A / order read for shop \\
   \bottomrule
 \end{tabularx}
 
-The home API accepts a structured \texttt{signals} payload and returns ranked sections.
-Guest events merge onto the authenticated user at OTP verify.
+Full matrix: \texttt{docs/reference/ROLES\_AND\_PERMISSIONS.md}.
 
 % ────────────────────────────────────────────────────────────────
-\section{Alerts (brief)}
+\section{UML diagrams (as implemented)}
+\label{sec:uml}
 
-Users define criteria (e.g.\ laptop $\leq$ 40M, brand set, weight). Matching triggers include
-new crawl upserts, owned restocks, and price drops. Channels: Email / SMS after auth
-activation, with cooldown and digest options to limit spam.
+This section captures the \textbf{running} system: actors and use cases,
+domain classes across the four databases, and key sequence flows.
+
+% ── Use cases ───────────────────────────────────────────────────
+\subsection{Use case diagram}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily,
+  node distance=0.42cm and 0.85cm,
+  >=Latex
+]
+  % Actors (left column)
+  \node[umlactor] (guest) {G};
+  \node[font=\sffamily\tiny\bfseries, below=2pt of guest] {Guest};
+  \node[umlactor, below=2.6cm of guest] (cust) {C};
+  \node[font=\sffamily\tiny\bfseries, below=2pt of cust] {Customer};
+  \node[umlactor, below=2.6cm of cust] (plat) {P};
+  \node[font=\sffamily\tiny\bfseries, align=center, below=2pt of plat] {Platform\\staff};
+  \node[umlactor, below=2.6cm of plat] (shop) {S};
+  \node[font=\sffamily\tiny\bfseries, align=center, below=2pt of shop] {Shop staff};
+
+  % Buyer / guest use cases (center-left)
+  \node[umluc, right=2.1cm of guest] (uc1) {Browse / PDP};
+  \node[umluc, below=of uc1] (uc2) {Smart search};
+  \node[umluc, below=of uc2] (uc3) {Home feed};
+  \node[umluc, below=of uc3] (uc4) {OTP + merge};
+  \node[umluc, below=of uc4] (uc5) {Checkout};
+  \node[umluc, below=of uc5] (uc6) {Custom order};
+  \node[umluc, below=of uc6] (uc7) {Alerts / Q\&A};
+
+  % Staff use cases (center-right)
+  \node[umluc, right=1.9cm of uc3] (uc8) {Approve orders};
+  \node[umluc, below=of uc8] (uc9) {Catalog / vectors};
+  \node[umluc, below=of uc9] (uc10) {Seller apps};
+  \node[umluc, below=of uc10] (uc11) {Shop catalog};
+  \node[umluc, below=of uc11] (uc12) {Answer Q\&A};
+
+  \node[fit=(uc1)(uc2)(uc3)(uc4)(uc5)(uc6)(uc7)(uc8)(uc9)(uc10)(uc11)(uc12),
+        umlsys, label={[font=\small\bfseries\sffamily\color{Accent}]above:Pouya Cloud}] {};
+
+  \draw[umllink] (guest) -- (uc1);
+  \draw[umllink] (guest) -- (uc2);
+  \draw[umllink] (guest) -- (uc3);
+  \draw[umllink] (guest) -- (uc4);
+  \draw[umllink] (cust) -- (uc4);
+  \draw[umllink] (cust) -- (uc5);
+  \draw[umllink] (cust) -- (uc6);
+  \draw[umllink] (cust) -- (uc7);
+  \draw[umllink] (plat) -- (uc8);
+  \draw[umllink] (plat) -- (uc9);
+  \draw[umllink] (plat) -- (uc10);
+  \draw[umllink] (shop) -- (uc11);
+  \draw[umllink] (shop) -- (uc12);
+\end{tikzpicture}
+\caption{Use cases --- Guest / Customer / Platform staff / Shop staff.}
+\label{fig:usecases}
+\end{figure}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+  \toprule
+  \textbf{ID} & \textbf{Use case} & \textbf{Actor} \\
+  \midrule
+  UC-01 & Browse catalog / open PDP & Guest, Customer \\
+  UC-02 & Smart (NL) search over owned + external & Guest, Customer \\
+  UC-03 & Personalized home from first-party signals & Guest, Customer \\
+  UC-04 & OTP request/verify; merge guest profile & Guest $\rightarrow$ Customer \\
+  UC-05 & Place catalog / custom order & Customer \\
+  UC-06 & Draft/activate alerts; reviews \& questions & Customer \\
+  UC-07 & Approve / advance order lifecycle & Platform staff \\
+  UC-08 & Catalog CRUD, vectors, seller applications & Platform staff \\
+  UC-09 & Shop-scoped catalog \& Q\&A & Shop staff \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+% ── Class diagram ───────────────────────────────────────────────
+\subsection{Class diagram (domain)}
+
+Soft references across SQLite files are shown as \textbf{dashed teal} associations
+(no cross-DB foreign keys). Solid arrows are same-DB relations.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily,
+  node distance=0.85cm and 1.0cm,
+  >=Latex
+]
+  % users.db
+  \node[classcard] (user) {
+    User \nodepart{two}
+    +id\\ +email?\\ +phone?\\ +profile\ldots
+  };
+  \node[classcard, right=of user] (admin) {
+    Admin \nodepart{two}
+    +id\\ +username\\ +role\\ +sellerId?
+  };
+  \node[classcard, right=of admin] (seller) {
+    Seller \nodepart{two}
+    +id\\ +name\\ +slug\\ +parentId?
+  };
+  \node[classcard, below=of user] (sess) {
+    AuthSession \nodepart{two}
+    +jti\\ +userId\\ +expiresAt
+  };
+  \node[classcard, below=of admin] (prof) {
+    DigitalProfile \nodepart{two}
+    +sessionId?\\ +userId?\\ +prefs JSON
+  };
+  \node[classcard, below=of seller] (otp) {
+    OtpChallenge \nodepart{two}
+    +destination\\ +codeHash\\ +expiresAt
+  };
+
+  % catalog.db
+  \node[classcard, below=1.9cm of sess] (prod) {
+    Product \nodepart{two}
+    +id\\ +slug\\ +price\\ +inStock\\ +sellerId?\\ +embedding*
+  };
+  \node[classcard, right=of prod] (rev) {
+    ProductReview \nodepart{two}
+    +productId\\ +userId\\ +rating\\ +body
+  };
+  \node[classcard, right=of rev] (q) {
+    ProductQuestion \nodepart{two}
+    +productId\\ +userId\\ +body
+  };
+  \node[classcard, right=of q] (ans) {
+    ProductAnswer \nodepart{two}
+    +questionId\\ +adminId\\ +body
+  };
+
+  % external + orders
+  \node[classcard, below=1.7cm of prod] (ext) {
+    ExternalOffer \nodepart{two}
+    +id\\ +source\\ +url\\ +price\\ +embedding*
+  };
+  \node[classcard, right=1.7cm of ext] (ord) {
+    Order \nodepart{two}
+    +id\\ +userId\\ +status\\ +items JSON
+  };
+  \node[classcard, right=of ord] (cord) {
+    CustomOrderRequest \nodepart{two}
+    +id\\ +userId\\ +status\\ +text
+  };
+
+  % DB labels
+  \node[font=\sffamily\tiny\bfseries\color{Muted}, above=0.22cm of user] {users.db};
+  \node[font=\sffamily\tiny\bfseries\color{Muted}, above=0.22cm of prod] {catalog.db};
+  \node[font=\sffamily\tiny\bfseries\color{Muted}, above=0.22cm of ext] {external.db};
+  \node[font=\sffamily\tiny\bfseries\color{Muted}, above=0.22cm of ord] {orders.db};
+
+  % Same-DB
+  \draw[classedge] (user) -- (sess);
+  \draw[classedge] (user) -- (prof);
+  \draw[classedge] (admin) -- (seller);
+  \draw[classedge] (q) -- (ans);
+
+  % Soft refs — keep on outer corridors to reduce crossings
+  \draw[classsoft] (seller.east) -- ++(0.55,0) |-
+    node[edgelabel, pos=0.12] {sellerId} (prod.east);
+  \draw[classsoft] (user.west) -- ++(-0.45,0) |-
+    node[edgelabel, pos=0.12] {userId} (rev.west);
+  \draw[classsoft] (admin.east) -- ++(1.35,0) |-
+    node[edgelabel, pos=0.08] {adminId} (ans.east);
+  \draw[classsoft] (user.west) -- ++(-1.05,0) |-
+    node[edgelabel, pos=0.88] {userId} (ord.west);
+  \draw[classsoft] (cord.north) -- ++(0,0.55) -|
+    node[edgelabel, pos=0.15] {userId} (user.east);
+  \draw[classsoft] (prod.south) -- ++(0,-0.45) -|
+    node[edgelabel, pos=0.55] {items{[}]} (ord.north west);
+  \draw[classsoft] (ext.east) --
+    node[edgelabel, midway, above] {items{[}]} (ord.west);
+\end{tikzpicture}%
+}
+\caption{Domain class diagram --- four physical databases; dashed = soft cross-DB refs.}
+\label{fig:class}
+\end{figure}
+
+% ── Sequences ───────────────────────────────────────────────────
+\subsection{Sequence --- OTP login and guest merge}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=2.2cm, y=-0.78cm]
+  \foreach \name/\x in {Browser/0, Next/1, API/2, AuthSvc/3, UsersDB/4, SMS/5} {
+    \node[seqbox] (\name) at (\x,0) {\name};
+    \draw[Ink!22, line width=0.55pt] (\x,0) -- (\x,10.2);
+    \node[seqbox, fill=white] at (\x,10.55) {\name};
+  }
+  \draw[seqarr] (0,0.95) -- (1,0.95) \seqlabel{1. OTP request};
+  \draw[seqarr] (1,1.85) -- (2,1.85) \seqlabel{2. POST /auth/otp/request};
+  \draw[seqarr] (2,2.75) -- (3,2.75) \seqlabel{3. create challenge};
+  \draw[seqarr] (3,3.65) -- (4,3.65) \seqlabel{4. persist};
+  \draw[seqarr] (3,4.55) -- (5,4.55) \seqlabel{5. send SMS/email};
+  \draw[seqret] (5,5.35) -- (3,5.35) -- (2,5.35) -- (1,5.35) \seqlabelbelow{ack};
+  \draw[seqarr] (0,6.25) -- (1,6.25) \seqlabel{6. submit code};
+  \draw[seqarr] (1,7.15) -- (2,7.15) \seqlabel{7. POST /otp/verify};
+  \draw[seqarr] (2,8.05) -- (3,8.05) \seqlabel{8. verify + merge guest};
+  \draw[seqarr] (3,8.95) -- (4,8.95) \seqlabel{9. User + AuthSession};
+  \draw[seqret] (4,9.85) -- (0,9.85) \seqlabelbelow{10. set pc\_token / rotate pc\_sid};
+\end{tikzpicture}%
+}
+\caption{Buyer OTP --- Melipayamak (or console stub); merge \texttt{DigitalProfile}/events onto \texttt{User}.}
+\label{fig:seq-otp}
+\end{figure}
+
+\subsection{Sequence --- smart search (RAG)}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=2.05cm, y=-0.78cm]
+  \foreach \name/\x in {Browser/0, API/1, Intent/2, Embed/3, Vectors/4, Store/5} {
+    \node[seqbox, minimum width=1.45cm] (\name) at (\x,0) {\name};
+    \draw[Ink!22, line width=0.55pt] (\x,0) -- (\x,9.6);
+    \node[seqbox, fill=white, minimum width=1.45cm] at (\x,9.95) {\name};
+  }
+  \draw[seqarr] (0,0.95) -- (1,0.95) \seqlabel{1. GET smart-search};
+  \draw[seqarr] (1,1.85) -- (2,1.85) \seqlabel{2. parse intent};
+  \draw[seqret] (2,2.65) -- (1,2.65) \seqlabelbelow{filters JSON};
+  \draw[seqarr] (1,3.55) -- (3,3.55) \seqlabel{3. embed query E5};
+  \draw[seqret] (3,4.35) -- (1,4.35) \seqlabelbelow{query vector};
+  \draw[seqarr] (1,5.25) -- (4,5.25) \seqlabel{4. ANN / cosine};
+  \draw[seqret] (4,6.05) -- (1,6.05) \seqlabelbelow{candidate ids};
+  \draw[seqarr] (1,6.95) -- (5,6.95) \seqlabel{5. hydrate rows};
+  \draw[seqret] (5,7.75) -- (1,7.75) \seqlabelbelow{owned + external};
+  \draw[seqret] (1,8.7) -- (0,8.7) \seqlabelbelow{6. ranked JSON};
+\end{tikzpicture}%
+}
+\caption{Smart search --- intent $\rightarrow$ embed (E5) $\rightarrow$ SQLite/Qdrant retrieve $\rightarrow$ hydrate \& re-rank.}
+\label{fig:seq-search}
+\end{figure}
+
+\subsection{Sequence --- order lifecycle}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=2.3cm, y=-0.78cm]
+  \foreach \name/\x in {Customer/0, API/1, OrdersDB/2, Staff/3, AdminAPI/4} {
+    \node[seqbox, minimum width=1.5cm] (\name) at (\x,0) {\name};
+    \draw[Ink!22, line width=0.55pt] (\x,0) -- (\x,10.0);
+    \node[seqbox, fill=white, minimum width=1.5cm] at (\x,10.35) {\name};
+  }
+  \draw[seqarr] (0,0.95) -- (1,0.95) \seqlabel{1. POST /orders};
+  \draw[seqarr] (1,1.85) -- (2,1.85) \seqlabel{2. pending\_approval};
+  \draw[seqret] (2,2.7) -- (0,2.7) \seqlabelbelow{order created};
+  \draw[seqarr] (3,3.65) -- (4,3.65) \seqlabel{3. approve};
+  \draw[seqarr] (4,4.55) -- (2,4.55) \seqlabel{4. to awaiting\_payment};
+  \draw[seqarr] (0,5.5) -- (1,5.5) \seqlabel{5. POST pay};
+  \draw[seqarr] (1,6.4) -- (2,6.4) \seqlabel{6. to shipping};
+  \draw[seqarr] (3,7.3) -- (4,7.3) \seqlabel{7. mark delivered};
+  \draw[seqarr] (4,8.2) -- (2,8.2) \seqlabel{8. to delivered};
+  \draw[seqret] (2,9.15) -- (4,9.15) -- (3,9.15) \seqlabelbelow{done};
+\end{tikzpicture}%
+}
+\caption{Order lifecycle --- \texttt{pending\_approval} $\rightarrow$ \texttt{awaiting\_payment} $\rightarrow$ \texttt{shipping} $\rightarrow$ \texttt{delivered}.}
+\label{fig:seq-order}
+\end{figure}
+
+\subsection{Sequence --- staff login}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[x=2.55cm, y=-0.82cm]
+  \foreach \name/\x in {StaffUI/0, API/1, AdminAuth/2, UsersDB/3} {
+    \node[seqbox, minimum width=1.55cm] (\name) at (\x,0) {\name};
+    \draw[Ink!22, line width=0.55pt] (\x,0) -- (\x,7.2);
+    \node[seqbox, fill=white, minimum width=1.55cm] at (\x,7.55) {\name};
+  }
+  \draw[seqarr] (0,1.0) -- (1,1.0) \seqlabel{1. POST /admin/login};
+  \draw[seqarr] (1,2.05) -- (2,2.05) \seqlabel{2. verify scrypt + role};
+  \draw[seqarr] (2,3.1) -- (3,3.1) \seqlabel{3. load Admin};
+  \draw[seqret] (3,4.05) -- (2,4.05) \seqlabelbelow{row};
+  \draw[seqret] (2,5.05) -- (1,5.05) \seqlabelbelow{JWT typ=staff};
+  \draw[seqret] (1,6.15) -- (0,6.15) \seqlabelbelow{4. set pc\_admin to panel};
+\end{tikzpicture}%
+}
+\caption{Staff auth --- separate cookie from buyer OTP; role must match account.}
+\label{fig:seq-staff}
+\end{figure}
 
 % ────────────────────────────────────────────────────────────────
-\section{Technology stack}
+\section{Technology stack (actual)}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
   \textbf{Layer} & \textbf{Choice} \\
   \midrule
-  Frontend & Next.js \\
-  Backend & Node.js + Express (modular monolith $\rightarrow$ services) \\
-  Owned + users DB & Prisma $\rightarrow$ SQLite now, PostgreSQL later \\
-  External offers DB & PostgreSQL tables (planned; same cluster OK) \\
-  Vector & Qdrant (pgvector is an alternative if all-in on Postgres) \\
-  Queue / cache & Redis + BullMQ / RabbitMQ (planned for crawl workers) \\
-  Embeddings & Local \texttt{multilingual-e5-small} (cloud optional) \\
-  SMS OTP & Melipayamak \\
-  Infra & Docker Compose (Qdrant today; workers later) \\
+  Frontend & Next.js App Router, Tailwind, RTL \\
+  Backend & Node.js + Express~5 (modular monolith) \\
+  Data & \textbf{Four} SQLite files via Prisma (Postgres-ready models) \\
+  Vectors & SQLite JSON \textbf{or} Qdrant \\
+  Embeddings & Local \texttt{multilingual-e5-small} (OpenAI optional) \\
+  Buyer OTP SMS & Melipayamak \\
+  Staff auth & Username/password + JWT cookie \\
+  Infra & Docker Compose for Qdrant (optional) \\
   \bottomrule
 \end{tabularx}
 
 % ────────────────────────────────────────────────────────────────
-\section{Delivery roadmap}
-
-\begin{tabularx}{\textwidth}{@{}c l X@{}}
-  \toprule
-  \textbf{Phase} & \textbf{Focus} & \textbf{Exit idea} \\
-  \midrule
-  0 & Foundations, auth decisions & Repo + OTP guest path \\
-  1 & Owned storefront MVP & Buy owned in-stock end-to-end \\
-  2 & Semantic search & Golden NL queries look relevant \\
-  3 & Crawl + external DB & OOS shows external alternatives \\
-  4 & Profile, feed, alerts & Alert fires on a new matching offer \\
-  5 & Custom orders + harden & Ops resolves a custom request \\
-  \bottomrule
-\end{tabularx}
-
-\paragraph{Codebase status.}
-Done / in progress: OTP + guest merge, owned catalog, smart search + Qdrant, personalized home,
-orders, admin. \textbf{Next major gap:} crawl engine + external offer DB adapters.
-
-% ────────────────────────────────────────────────────────────────
-\section{Stakeholders \& personas}
+\section{Delivery status}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
-  \textbf{Stakeholder} & \textbf{Interest} \\
+  \textbf{Theme} & \textbf{State} \\
   \midrule
-  Product owner & Vision, prioritization, business model \\
-  Engineering & Architecture, delivery, quality \\
-  Catalog / ops & Inventory accuracy, pricing, crawl health \\
-  End customers & Find products fast, fair prices, trust \\
-  Legal / compliance & Scraping ToS, privacy, SMS consent \\
+  Phase~0 auth / cookies & Done \\
+  Owned storefront + PDP social & Done \\
+  Smart search + embeddings & Done \\
+  Four-DB split & Done \\
+  Staff portal + seller applications & Done \\
+  Order lifecycle & Done \\
+  Live crawl adapters / workers & \textbf{Next} \\
+  Postgres + managed queue & Later \\
   \bottomrule
 \end{tabularx}
 
-\paragraph{Personas (short).}
-\textbf{P1 Price-sensitive student} --- NL budget queries, reacts to alerts.
-\textbf{P2 Convenience shopper} --- prefers buying from us if in stock.
-\textbf{P3 Spec hunter} --- precise criteria, waits for matches.
-\textbf{P4 Admin operator} --- catalog, crawl jobs, custom orders.
-
 % ────────────────────────────────────────────────────────────────
-\section{Functional requirements (condensed)}
-
-\subsection{Catalog \& storefront}
-Maintain owned catalog (title, brand, category, attributes, price, stock, media).
-PDP shows specs and related items. When owned stock is unavailable, show external alternatives.
-
-\subsection{Cross-marketplace discovery}
-Ingest offers from configured sources. Persist source, URL, price, title, snapshot time, normalized attrs.
-Search / feed / PDP include \textbf{owned + external} with clear source labels. External click = deep-link.
-
-\subsection{Semantic search}
-NL queries (Persian/English); parse constraints; vector retrieval; hard filters; ranking boosts owned in-stock
-without hiding externals.
-
-\subsection{Personalization}
-Record first-party events only. Cookie-backed guest profile; merge on login. Home feed personalized with
-owned-in-stock boost; cold-start uses popular/editorial fallbacks.
-
-\subsection{Alerts, orders, admin}
-Watch criteria + Email/SMS (after consent). Guest browse; auth at order / custom order / alert activation.
-Admin: catalog CRUD, crawl config/health, custom-order review, basic dashboards.
-
-% ────────────────────────────────────────────────────────────────
-\section{Non-functional requirements}
+\section{Non-functional targets \& risks}
 
 \begin{tabularx}{\textwidth}{@{}l l X@{}}
   \toprule
-  \textbf{ID} & \textbf{Category} & \textbf{Requirement} \\
+  \textbf{ID} & \textbf{Category} & \textbf{Target} \\
   \midrule
-  NFR-01 & Performance & Search P95 $<$ 1.5s for typical queries \\
-  NFR-02 & Scalability & Horizontal scale for API, crawl, embed workers \\
-  NFR-03 & Availability & Storefront $\sim$99.5\% monthly (MVP target) \\
-  NFR-04 & Consistency & External prices eventually consistent $\leq$ SLA \\
-  NFR-05 & Security & Secrets encrypted; secure tokens; protect PII \\
-  NFR-06 & Privacy & Consent for tracking/SMS; export/delete profile \\
-  NFR-07 & Observability & Logs/metrics for search, crawl, notifications \\
-  NFR-08 & i18n & Persian-first UI; RTL; optional English \\
-  NFR-09 & Compliance & robots.txt / ToS / rate limits for sources \\
-  NFR-10 & Maintainability & Clear module boundaries; documented APIs \\
+  NFR-01 & Performance & Search P95 $<$ 1.5s (local/dev) \\
+  NFR-02 & Scalability & Extract crawl/search workers first \\
+  NFR-05 & Security & Separate buyer/staff cookies; OTP limits \\
+  NFR-06 & Privacy & Export / delete via \texttt{/api/me} \\
+  NFR-08 & i18n & Persian-first, RTL UI \\
   \bottomrule
 \end{tabularx}
 
-% ────────────────────────────────────────────────────────────────
-\section{Use cases (MVP priorities)}
-
-\begin{tabularx}{\textwidth}{@{}l X l@{}}
-  \toprule
-  \textbf{ID} & \textbf{Use case} & \textbf{Pri.} \\
-  \midrule
-  UC01 & Browse owned catalog & P0 \\
-  UC02 & Semantic product search & P0 \\
-  UC03 & PDP with external fallback & P0 \\
-  UC06/08 & Deferred auth + checkout & P0 \\
-  UC13 & Crawl ingestion (system/admin) & P0 \\
-  UC04/10 & Behavior tracking + personalized feed & P1 \\
-  UC05/09 & Criteria alerts & P1 \\
-  UC07 & Custom order request & P1 \\
-  \bottomrule
-\end{tabularx}
-
-\subsection{Narrative --- UC02 Semantic search}
-\textbf{Actor:} Guest.
-\textbf{Main flow:}
-\begin{enumerate}
-  \item User enters an NL query.
-  \item System extracts constraints (budget, category, attributes).
-  \item System embeds the query and retrieves nearest docs from the vector DB.
-  \item System applies hard filters and business ranking (owned in-stock first).
-  \item System returns a ranked list with source badges.
-\end{enumerate}
-\textbf{Alternate:} low-confidence parse $\rightarrow$ clarifying chips / broader results.
-\textbf{Postcondition:} search event stored on the guest digital profile.
+\vspace{0.6em}
+\textbf{Key risks:} stale external prices without crawl; weak Persian retrieval;
+monolith growth; cross-DB soft refs; guest-merge edge cases --- mitigated by hydration
+helpers, golden queries, domain folders, and merge tests.
 
 % ────────────────────────────────────────────────────────────────
-\section{Domain model}
-
-Core entities and relationships:
-
-\begin{center}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  ent/.style={draw=Line, fill=BoxBg, rounded corners=2pt, align=left, inner sep=5pt},
-  arr/.style={-Latex, color=Muted}
-]
-  \node[ent] (user) {\textbf{User}\\phone/email};
-  \node[ent, right=1.8cm of user] (anon) {\textbf{AnonymousSession}\\pc\_sid};
-  \node[ent, below=1.0cm of user] (prof) {\textbf{DigitalProfile}\\preferences, affinity};
-  \node[ent, below=1.0cm of anon] (ev) {\textbf{BehaviorEvent}\\type, payload};
-  \node[ent, below=1.1cm of prof] (prod) {\textbf{Product}\\owned SKU};
-  \node[ent, right=1.6cm of prod] (ext) {\textbf{ExternalOffer}\\source, url, price};
-  \node[ent, below=1.0cm of prod] (emb) {\textbf{ProductEmbedding}\\vector, modelVersion};
-  \node[ent, left=1.4cm of prod] (ord) {\textbf{Order}};
-  \node[ent, right=1.4cm of ext] (crit) {\textbf{WatchCriteria}};
-
-  \draw[arr] (user) -- (prof);
-  \draw[arr] (anon) -- (prof);
-  \draw[arr] (prof) -- (ev);
-  \draw[arr] (user) -- (ord);
-  \draw[arr] (prod) -- (emb);
-  \draw[arr] (ext) -- (emb);
-  \draw[arr] (prod) -- (ext) node[midway, above, font=\scriptsize] {similar/match};
-  \draw[arr] (user) -- (crit);
-\end{tikzpicture}
-\end{center}
-
-\subsection{Key domain rules}
-\begin{itemize}
-  \item Owned \texttt{Product} is the canonical sellable entity.
-  \item \texttt{ExternalOffer} is discovery/fallback, but always eligible alongside owned results.
-  \item Ranking boosts owned in-stock; it does not hide externals.
-  \item \texttt{DigitalProfile} is first-party only; guests keyed by cookie; merge on auth.
-  \item \texttt{WatchCriteria} evaluates owned products and external offers.
-  \item Embeddings are versioned (\texttt{modelVersion}) for safe re-index.
-\end{itemize}
-
-% ────────────────────────────────────────────────────────────────
-\section{Key sequence flows}
-
-\subsection{Semantic search}
-\begin{enumerate}
-  \item Client $\rightarrow$ API: \texttt{GET /smart-search?q=\ldots}
-  \item Search module parses intent and embeds the (rewritten) query.
-  \item Vector DB returns ANN candidates (owned + external payloads).
-  \item Search hydrates rows from Owned DB / External Offer DB.
-  \item Re-rank + business rules; return JSON (+ Persian explanation).
-\end{enumerate}
-
-\subsection{Guest OTP $\rightarrow$ merge}
-\begin{enumerate}
-  \item Guest browses with \texttt{pc\_sid}; events attach to guest profile.
-  \item \texttt{otp/request} $\rightarrow$ Melipayamak / email stub.
-  \item \texttt{otp/verify} finds-or-creates \texttt{User}, issues \texttt{pc\_token}.
-  \item Merge guest profile, events, draft alerts onto user; rotate \texttt{pc\_sid}.
-\end{enumerate}
-
-\subsection{Crawl $\rightarrow$ index $\rightarrow$ alert}
-\begin{enumerate}
-  \item Scheduler enqueues a job for a \texttt{CrawlSource}.
-  \item Worker fetch/parse/normalize $\rightarrow$ upsert \texttt{ExternalOffer}.
-  \item Emit \texttt{offer.upserted} on the queue.
-  \item Embed worker updates Vector DB; alert worker evaluates criteria.
-  \item Notification service sends Email/SMS when rules match and caps allow.
-\end{enumerate}
-
-% ────────────────────────────────────────────────────────────────
-\section{Microservice communication (target)}
-
-While MVP is a modular monolith, the intended integration style is \textbf{event-driven}:
-
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \toprule
-  \textbf{Event} & \textbf{Consumers} \\
-  \midrule
-  \texttt{product.updated} & Embed worker, alert matcher, cache invalidation \\
-  \texttt{offer.upserted} & Embed worker, alert matcher, search freshness metrics \\
-  \texttt{order.placed} & Profile affinity, ops dashboards \\
-  \texttt{alert.matched} & Notification service \\
-  \texttt{user.merged} & Profile consolidation audit \\
-  \bottomrule
-\end{tabularx}
-
-\vspace{0.4em}
-\noindent Suggested split order when extracting services:
-\begin{enumerate}
-  \item Crawl / Ingest workers (IO-heavy, failure-prone).
-  \item Search / Embedding (CPU + vector infra).
-  \item Notifications (provider isolation).
-  \item Catalog / Orders remain with the core API longer.
-\end{enumerate}
-
-Shared contracts: versioned JSON events on RabbitMQ/NATS/Kafka; synchronous HTTP only for user-facing reads/writes through the BFF.
-
-% ────────────────────────────────────────────────────────────────
-\section{Embedding documents (owned vs outer)}
-
-Both owned products and external offers share a similar embedding text shape so ANN is unified:
-
-\begin{lstlisting}
-# Owned
-title: ASUS Vivobook 15
-brand: ASUS
-category: laptop
-audience: student
-attributes: weight_kg=1.7, ram_gb=16, storage=512ssd
-description: ...
-price_irr: 380000000
-source: owned
-availability: in_stock
-
-# Outer
-title: ASUS Vivobook 15 R1504
-brand: ASUS
-category: laptop
-attributes: ram_gb=16, storage=512ssd
-price_irr: 372000000
-source: digikala
-availability: unknown
-url: https://...
-last_seen: 2026-08-10T10:00:00Z
-\end{lstlisting}
-
-Payload in Qdrant should include at least: \texttt{productId|offerId}, \texttt{source}, \texttt{category},
-\texttt{brand}, \texttt{price}, \texttt{embeddingModel}.
-
-% ────────────────────────────────────────────────────────────────
-\section{Risks}
-
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \toprule
-  \textbf{Risk} & \textbf{Mitigation} \\
-  \midrule
-  Crawl blocked / ToS issues & Prefer APIs; legal review; polite rates \\
-  Stale external prices & ``Last seen'' UI; refresh hot SKUs more often \\
-  Weak Persian retrieval & Golden query set; embedding model bake-off \\
-  Monolith growth pain & Keep module boundaries; extract crawl/search first \\
-  Guest merge edge cases & Idempotent merge; session rotation tests \\
-  \bottomrule
-\end{tabularx}
-
-% ────────────────────────────────────────────────────────────────
-\section{Deployment view (target)}
-
-\begin{center}
-\begin{tikzpicture}[
-  font=\small,
-  box/.style={draw=Line, fill=BoxBg, rounded corners=2pt, align=center, inner sep=5pt},
-  arr/.style={-Latex, thick, color=Muted}
-]
-  \node[box] (cdn) {CDN / static};
-  \node[box, right=1.0cm of cdn] (web) {Next.js};
-  \node[box, right=1.0cm of web] (api) {API / BFF};
-  \node[box, below=0.9cm of api] (app) {App modules};
-  \node[box, below=0.9cm of app] (workers) {Crawl + Embed + Alert workers};
-  \node[box, right=1.1cm of app] (pg) {PostgreSQL};
-  \node[box, right=0.7cm of pg] (vdb) {Qdrant};
-  \node[box, below=0.9cm of pg] (redis) {Redis};
-  \node[box, right=0.7cm of redis] (mq) {Queue};
-
-  \draw[arr] (cdn) -- (web);
-  \draw[arr] (web) -- (api);
-  \draw[arr] (api) -- (app);
-  \draw[arr] (app) -- (pg);
-  \draw[arr] (app) -- (vdb);
-  \draw[arr] (app) -- (redis);
-  \draw[arr] (workers) -- (mq);
-  \draw[arr] (workers) -- (pg);
-  \draw[arr] (workers) -- (vdb);
-\end{tikzpicture}
-\end{center}
-
-Owned-product and external-offer tables can share one Postgres instance with clear schemas.
-Vector search is isolated in Qdrant so ANN scale does not block transactional traffic.
-
-% ────────────────────────────────────────────────────────────────
-\section{Admin capabilities}
-
-\begin{itemize}
-  \item Catalog CRUD with automatic (re)embedding of changed products.
-  \item Order status updates and custom-order review queue.
-  \item Vector status / sync endpoints when Qdrant is enabled.
-  \item (Planned) crawl source configuration, schedule, freshness dashboards, failure alerts.
-  \item (Planned) search-term and conversion analytics.
-\end{itemize}
-
-Admin authentication is separate from customer OTP (username/password + dedicated JWT cookie).
-
-% ────────────────────────────────────────────────────────────────
-\section{Open questions}
-
-\begin{itemize}
-  \item Which external sources for the first crawl adapters (API vs scrape)?
-  \item Affiliate / deep-link terms for each marketplace.
-  \item Production email provider for OTP and alert mail.
-  \item Retention policy for anonymous \texttt{pc\_sid} profiles.
-  \item When to split crawl workers from the monolith in production.
-\end{itemize}
-
-% ────────────────────────────────────────────────────────────────
-\section{Glossary}
-
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-  \toprule
-  \textbf{Term} & \textbf{Meaning} \\
-  \midrule
-  Owned product & SKU we sell and fulfill \\
-  External / outer offer & Listing from another marketplace (discovery) \\
-  ANN & Approximate nearest neighbor vector search \\
-  BFF & Backend-for-frontend API edge \\
-  Digital profile & First-party preference/affinity model \\
-  OTP & One-time password for auth \\
-  RAG & Retrieval-augmented generation / retrieval pattern for search \\
-  \bottomrule
-\end{tabularx}
-
-% ────────────────────────────────────────────────────────────────
-\section{Where to look in the repository}
+\section{Where to look in the repo}
 
 \begin{tabularx}{\textwidth}{@{}l X@{}}
   \toprule
   \textbf{Path} & \textbf{What} \\
   \midrule
-  \texttt{frontend/} & Next.js UI \\
-  \texttt{backend/src/routes/} & HTTP APIs \\
-  \texttt{backend/src/services/ragSearch.js} & Smart search \\
-  \texttt{backend/src/services/vectorStore.js} & Qdrant / SQLite vectors \\
-  \texttt{backend/src/services/recommendations.js} & Home feed \\
-  \texttt{docker-compose.yml} & Qdrant service \\
-  \texttt{docs/architecture/PHASE0\_DECISIONS.md} & Locked OTP / cookie rules \\
+  \texttt{frontend/src/app/} & Buyer + staff pages \\
+  \texttt{backend/src/index.js} & API entry + route mounts \\
+  \texttt{backend/src/routes/} & HTTP surface \\
+  \texttt{backend/src/services/\{auth,catalog,rag,staff,orders,alerts\}/} & Domain logic \\
+  \texttt{backend/src/db.js} & Multi-DB Prisma facade \\
+  \texttt{backend/prisma/\{users,catalog,external,orders\}/} & Schemas \\
+  \texttt{docker-compose.yml} & Optional Qdrant \\
+  \texttt{docs/reference/} & Databases \& roles \\
+  \texttt{docs/rag/}, \texttt{docs/deployment/} & Search \& production guides \\
   \bottomrule
 \end{tabularx}
 
-\vspace{0.8em}
-\noindent Root \texttt{README.md} contains run instructions and a fuller route list.
+Root \texttt{README.md} has run instructions
+(\texttt{npm run setup}, \texttt{npm run dev} on API + frontend).
 
 \end{document}

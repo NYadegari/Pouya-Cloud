@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function SellerApplyPage() {
   const [shopName, setShopName] = useState("");
@@ -35,7 +36,10 @@ export default function SellerApplyPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-5 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-ink px-5 py-12 text-fg">
+      <div className="absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <div className="animate-in w-full max-w-lg space-y-6">
         <div className="text-center">
           <Link
@@ -45,7 +49,7 @@ export default function SellerApplyPage() {
             <span className="brand-mark h-10 w-10 rounded-2xl text-lg">
               P
             </span>
-            <span className="font-display text-xl font-semibold">Pouya Cloud</span>
+            <span className="font-display text-xl font-semibold text-fg">Pouya Cloud</span>
           </Link>
           {!done && (
             <>
@@ -67,7 +71,7 @@ export default function SellerApplyPage() {
               ✓
             </div>
             <div className="space-y-2">
-              <h1 className="font-display text-2xl font-semibold text-white">
+              <h1 className="font-display text-2xl font-semibold text-fg">
                 درخواست شما ثبت شد
               </h1>
               <p className="mx-auto max-w-sm text-sm leading-relaxed text-mute">
@@ -146,7 +150,7 @@ export default function SellerApplyPage() {
         )}
 
         <p className="text-center text-xs text-mute">
-          <Link href="/staff/login" className="hover:text-white">
+          <Link href="/staff/login" className="hover:text-fg">
             ← بازگشت به ورود
           </Link>
         </p>

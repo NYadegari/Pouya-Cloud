@@ -414,7 +414,7 @@ export default function AccountPage() {
                         onClick={() => setIdentityChannel(c)}
                         className={`rounded-full px-4 py-1.5 text-xs ${
                           identityChannel === c
-                            ? "bg-white/10 text-white ring-1 ring-accent/40"
+                            ? "bg-accent/10 text-fg ring-1 ring-accent/40 text-fg"
                             : "text-mute"
                         }`}
                       >

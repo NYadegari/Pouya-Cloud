@@ -53,7 +53,7 @@
 \usepackage{graphicx}
 \usepackage{amssymb}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shadows}
 \usepackage[most]{tcolorbox}
 \tcbuselibrary{skins, breakable, listings}
 
@@ -145,32 +145,21 @@
 \newcommand{\filepath}[1]{\texttt{\textcolor{Panel}{#1}}}
 \newcommand{\arr}{$\rightarrow$}
 
+\input{../_shared/pouya-cover.tex}
+
 \begin{document}
 \color{Ink}
 
-% ── Title ─────────────────────────────────────────────────────────
-\thispagestyle{plain}
-\vspace*{0.5cm}
-\begin{center}
-  \begin{tikzpicture}
-    \node[draw=none, fill=Accent, rounded corners=14pt, minimum width=3.2cm, minimum height=3.2cm] (logo)
-      {\sffamily\bfseries\color{white}\fontsize{28}{28}\selectfont P};
-    \node[below=0.55cm of logo, font=\sffamily\bfseries\fontsize{26}{30}\selectfont] {Pouya Cloud};
-    \node[below=0.35cm of logo, yshift=-1.1cm, font=\sffamily\color{Subtext}\large] {RAG \& Smart Search};
-    \node[below=0.2cm of logo, yshift=-1.85cm, font=\small\sffamily\color{Subtext}] {Version 1.0 · \today};
-  \end{tikzpicture}
-\end{center}
-\vspace{1cm}
-\noindent
-\begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{Subtext}}l >{\color{Ink}}X@{}}
-Scope & End-to-end retrieval pipeline for Persian/English product search \\
-Entry point & \filepath{backend/src/services/ragSearch.js} \arr{} \filepath{ragSearch()} \\
-API & \filepath{GET /api/catalog/smart-search} · \filepath{GET /api/catalog/search?mode=smart} \\
-Related & \filepath{docs/reference/DATABASES.md} · \filepath{docs/deployment/DEPLOYMENT.pdf} \\
-\end{tabularx}
-\vspace{0.8cm}
-{\color{Line}\noindent\rule{\linewidth}{0.6pt}}
-\vspace{0.4cm}
+\PouyaDarkCover
+  {RAG}
+  {RAG \& Smart Search}
+  {Retrieval \textperiodcentered{} Embeddings \textperiodcentered{} Ranking \textperiodcentered{} Vectors}
+  {RAG / smart-search pipeline guide}
+  {\PouyaCoverPill{CURRENT}\hspace{0.6em}matches running search stack}
+  {1.0}
+  {English}
+  {2026-09-06}
+  {Local E5 embeddings \textperiodcentered{} SQLite or Qdrant \textperiodcentered{} owned-first ranking}
 
 \tableofcontents
 \newpage

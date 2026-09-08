@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type RoleOption = { key: string; labelFa: string; needsShop?: boolean };
 
@@ -55,7 +56,10 @@ export default function StaffLoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen">
+    <div className="relative flex min-h-screen bg-ink text-fg">
+      <div className="absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <aside className="relative hidden w-[42%] flex-col justify-between overflow-hidden border-l border-line/60 bg-sidebar p-10 lg:flex">
         <div
           className="pointer-events-none absolute inset-0 opacity-80"
@@ -144,7 +148,7 @@ export default function StaffLoginPage() {
             </a>
           </p>
           <p className="text-center text-xs text-mute lg:text-right">
-            <a href="/shop" className="hover:text-white">
+            <a href="/" className="hover:text-fg">
               ← بازگشت به فروشگاه
             </a>
           </p>

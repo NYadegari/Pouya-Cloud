@@ -11,6 +11,7 @@ import {
   IconShop,
   IconUsers,
 } from "@/components/icons";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type Tab = "products" | "orders" | "social" | "staff" | "applications";
 
@@ -55,7 +56,7 @@ export function AdminShell({
         <a href="/staff/login" className="flex items-center gap-3">
           <span className="brand-mark h-9 w-9 text-sm">P</span>
           <div className="min-w-0">
-            <p className="font-display text-sm font-semibold text-white">
+            <p className="font-display text-sm font-semibold text-fg">
               پنل کارکنان
             </p>
             <p className="truncate text-[11px] text-mute">
@@ -66,7 +67,7 @@ export function AdminShell({
         {shopName && (
           <div className="mt-3 rounded-xl border border-warm/25 bg-warm/10 px-3 py-2">
             <p className="text-[10px] text-warm/80">فروشگاه</p>
-            <p className="truncate text-xs font-medium text-orange-100">
+            <p className="truncate text-xs font-medium text-fg">
               {shopName}
             </p>
           </div>
@@ -94,14 +95,14 @@ export function AdminShell({
       </nav>
 
       <div className="shrink-0 space-y-1 border-t border-line/50 px-3 py-4">
-        <a href="/shop" className="sidebar-link">
+        <a href="/" className="sidebar-link">
           <IconShop />
           <span>فروشگاه مشتری</span>
         </a>
         <button
           type="button"
           onClick={onLogout}
-          className="sidebar-link w-full text-red-300 hover:text-red-200"
+          className="sidebar-link w-full text-danger hover:text-danger-dim"
         >
           <IconLogout />
           <span>خروج</span>
@@ -111,7 +112,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-ink text-fg">
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-ink/70 backdrop-blur-sm lg:hidden"
@@ -129,12 +130,12 @@ export function AdminShell({
       </div>
 
       <div className="flex min-w-0 flex-col lg:pr-[260px]">
-        <header className="sticky top-0 z-30 border-b border-line/50 bg-ink/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-line/50 bg-panel/90 backdrop-blur-xl">
           <div className="flex h-14 items-center gap-3 px-4 lg:h-16 lg:px-6">
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="rounded-xl border border-line/70 p-2 text-mute hover:text-white lg:hidden"
+              className="rounded-xl border border-line/70 p-2 text-mute hover:text-fg lg:hidden"
               aria-label="منو"
             >
               {mobileOpen ? <IconClose /> : <IconMenu />}
@@ -143,11 +144,12 @@ export function AdminShell({
               <p className="truncate text-xs text-warm">
                 {shopName ? `فروشگاه · ${shopName}` : "پنل مدیریت پلتفرم"}
               </p>
-              <p className="truncate font-display text-sm font-semibold text-white">
+              <p className="truncate font-display text-sm font-semibold text-fg">
                 {adminName}
                 {adminRoleLabel ? ` · ${adminRoleLabel}` : ""}
               </p>
             </div>
+            <ThemeToggle />
           </div>
         </header>
 

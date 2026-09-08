@@ -37,7 +37,7 @@
 \usepackage{graphicx}
 \usepackage{amssymb}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, shadows}
 \usepackage[most]{tcolorbox}
 \tcbuselibrary{skins, breakable, listings}
 
@@ -222,43 +222,22 @@
 \newcommand{\envvar}[1]{\texttt{\textcolor{Panel}{#1}}}
 \newcommand{\filepath}[1]{\texttt{\textcolor{Panel}{#1}}}
 
-% ── Title block ───────────────────────────────────────────────────
-\newcommand{\maketitlepage}{%
-  \thispagestyle{plain}
-  \vspace*{0.5cm}
-  \begin{center}
-    \begin{tikzpicture}
-      \node[
-        draw=none, fill=Accent, rounded corners=14pt,
-        minimum width=3.2cm, minimum height=3.2cm
-      ] (logo) {\sffamily\bfseries\color{white}\fontsize{28}{28}\selectfont P};
-      \node[below=0.55cm of logo, font=\sffamily\bfseries\fontsize{26}{30}\selectfont]
-        {Pouya Cloud};
-      \node[below=0.35cm of logo, yshift=-1.1cm,
-        font=\sffamily\color{Subtext}\large] {Deployment Guide};
-      \node[below=0.2cm of logo, yshift=-1.85cm,
-        font=\small\sffamily\color{Subtext}] {Version 1.1 · \today};
-    \end{tikzpicture}
-  \end{center}
-
-  \vspace{1.2cm}
-  \noindent
-  \begin{tabularx}{\textwidth}{@{}>{\sffamily\bfseries\color{Subtext}}l >{\color{Ink}}X@{}}
-    Audience & Developers, DevOps, platform engineers \\
-    Stack & Node.js · Express 5 · Next.js 15 · SQLite · Qdrant (optional) \\
-    Related & \filepath{README.md} · \filepath{docs/reference/DATABASES.md} \\
-  \end{tabularx}
-
-  \vspace{0.8cm}
-  {\color{Line}\noindent\rule{\linewidth}{0.6pt}}
-  \vspace{0.4cm}
-  \color{Ink}% reset body text — do not leave \color{Line} active
-}
+\input{../_shared/pouya-cover.tex}
 
 \begin{document}
 \color{Ink}
 
-\maketitlepage
+\PouyaDarkCover
+  {Deployment}
+  {Deployment Guide}
+  {Production \textperiodcentered{} Nginx \textperiodcentered{} SQLite \textperiodcentered{} Qdrant}
+  {Deployment \& operations guide}
+  {\PouyaCoverPill{CURRENT}\hspace{0.6em}production-ready checklist}
+  {1.1}
+  {English}
+  {2026-09-06}
+  {Next.js + Express \textperiodcentered{} four SQLite databases \textperiodcentered{} optional Qdrant}
+
 \tableofcontents
 \newpage
 \color{Ink}

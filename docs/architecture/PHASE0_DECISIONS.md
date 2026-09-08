@@ -13,7 +13,8 @@
 | OTP delivery (phone) | **Melipayamak** REST (`BaseServiceNumber` preferred, else `SendSMS`) |
 | OTP delivery (email) | Console stub until email provider is chosen |
 | Melipayamak credentials | `MELIPAYAMAK_USERNAME`, `MELIPAYAMAK_PASSWORD`, plus `MELIPAYAMAK_BODY_ID` **or** `MELIPAYAMAK_FROM` |
-| Database (Phase 0/1) | SQLite via Prisma (swap to PostgreSQL later without redesigning models) |
+| Database (Phase 0/1) | **Four** SQLite files via Prisma (`users` / `catalog` / `external` / `orders`); swap to PostgreSQL later without redesigning models |
+| Staff auth (later phases) | Separate cookie `pc_admin` (JWT); username/password; not OTP — see [`../reference/ROLES_AND_PERMISSIONS.md`](../reference/ROLES_AND_PERMISSIONS.md) |
 
 ## Phase 4 — Authorization (locked)
 

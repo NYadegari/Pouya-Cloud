@@ -948,10 +948,10 @@ export default function StaffDashboard({
           <p className="font-semibold text-emerald-200">
             اطلاعات ورود (فقط یک‌بار نمایش داده می‌شود)
           </p>
-          <p className="mt-2 font-mono text-white" dir="ltr">
+          <p className="mt-2 font-mono text-fg" dir="ltr">
             username: {generatedCreds.username}
           </p>
-          <p className="font-mono text-white" dir="ltr">
+          <p className="font-mono text-fg" dir="ltr">
             password: {generatedCreds.password}
           </p>
           {generatedCreds.panelPath && (
@@ -1127,7 +1127,7 @@ export default function StaffDashboard({
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-fg disabled:opacity-50"
               >
                 ساخت حساب و تولید رمز
               </button>
@@ -1287,7 +1287,7 @@ export default function StaffDashboard({
                           {app.email ? ` · ${app.email}` : ""}
                         </p>
                         {app.note && (
-                          <p className="mt-2 text-sm text-white/80">{app.note}</p>
+                          <p className="mt-2 text-sm text-fg/80">{app.note}</p>
                         )}
                       </div>
                       <span
@@ -1311,7 +1311,7 @@ export default function StaffDashboard({
                         <button
                           type="button"
                           disabled={busy}
-                          className="rounded-2xl bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                          className="rounded-2xl bg-accent px-4 py-2 text-sm font-semibold text-fg disabled:opacity-50"
                           onClick={async () => {
                             setBusy(true);
                             setError(null);
@@ -1411,20 +1411,20 @@ export default function StaffDashboard({
             </div>
 
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold text-white/90">
+              <h2 className="text-sm font-semibold text-fg/90">
                 سفارش‌های متنی ({customOrders.length.toLocaleString("fa-IR")})
               </h2>
               {ordersLoading ? (
                 <p className="text-sm text-mute">در حال بارگذاری…</p>
               ) : customOrders.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
-                  <p className="text-sm text-white/80">هنوز سفارش متنی ثبت نشده</p>
+                  <p className="text-sm text-fg/80">هنوز سفارش متنی ثبت نشده</p>
                   <p className="mt-2 text-xs text-mute">
                     مشتری از صفحهٔ «سفارش‌ها» نیازش را به‌صورت متن می‌نویسد.
                   </p>
                   <a
                     href="/orders"
-                    className="mt-4 inline-flex rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white"
+                    className="mt-4 inline-flex rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-fg"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1453,7 +1453,7 @@ export default function StaffDashboard({
                               #{o.id.slice(0, 12)}…
                             </p>
                             <p className="text-sm font-medium">{o.title}</p>
-                            <p className="text-sm text-white/80">
+                            <p className="text-sm text-fg/80">
                               {o.customer?.name || "کاربر"}
                               {o.customer?.phone ? (
                                 <span className="mr-2 text-xs text-mute" dir="ltr">
@@ -1466,7 +1466,7 @@ export default function StaffDashboard({
                                 {o.customer.address}
                               </p>
                             )}
-                            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-white/85">
+                            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-fg/85">
                               {o.description}
                             </p>
                             {(qty || budget) && (
@@ -1510,7 +1510,7 @@ export default function StaffDashboard({
 
             {orders.length > 0 && (
               <section className="space-y-3 border-t border-line/40 pt-6">
-                <h2 className="text-sm font-semibold text-white/70">
+                <h2 className="text-sm font-semibold text-fg/70">
                   سفارش‌های سبد / کاتالوگ ({orders.length.toLocaleString("fa-IR")})
                 </h2>
                 <div className="space-y-3">
@@ -1527,7 +1527,7 @@ export default function StaffDashboard({
                           <p className="text-sm font-medium">
                             {o.customer?.name || "کاربر"}
                           </p>
-                          <p className="text-sm text-white/90">
+                          <p className="text-sm text-fg/90">
                             {(o.items || [])
                               .map((i) => i.title)
                               .filter(Boolean)
@@ -1611,8 +1611,8 @@ export default function StaffDashboard({
                 onClick={() => setInboxMode("questions")}
                 className={`rounded-xl px-4 py-2 text-sm ${
                   inboxMode === "questions"
-                    ? "bg-accent font-semibold text-white"
-                    : "border border-line text-mute hover:text-white"
+                    ? "bg-accent font-semibold text-fg"
+                    : "border border-line text-mute hover:text-fg"
                 }`}
               >
                 پرسش‌ها
@@ -1622,8 +1622,8 @@ export default function StaffDashboard({
                 onClick={() => setInboxMode("reviews")}
                 className={`rounded-xl px-4 py-2 text-sm ${
                   inboxMode === "reviews"
-                    ? "bg-accent font-semibold text-white"
-                    : "border border-line text-mute hover:text-white"
+                    ? "bg-accent font-semibold text-fg"
+                    : "border border-line text-mute hover:text-fg"
                 }`}
               >
                 دیدگاه‌ها
@@ -1645,7 +1645,7 @@ export default function StaffDashboard({
             ) : inboxMode === "reviews" ? (
               reviews.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
-                  <p className="text-sm text-white/80">دیدگاهی ثبت نشده</p>
+                  <p className="text-sm text-fg/80">دیدگاهی ثبت نشده</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1695,7 +1695,7 @@ export default function StaffDashboard({
               )
             ) : questions.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line/60 px-4 py-10 text-center">
-                <p className="text-sm text-white/80">
+                <p className="text-sm text-fg/80">
                   {unansweredOnly
                     ? "پرسش بدون پاسخی نیست"
                     : "هنوز پرسشی ثبت نشده"}
@@ -1748,7 +1748,7 @@ export default function StaffDashboard({
                         <p className="mb-1 text-[11px] font-medium text-warm">
                           پرسش
                         </p>
-                        <p className="text-sm leading-7 text-white/90">
+                        <p className="text-sm leading-7 text-fg/90">
                           {q.body}
                         </p>
                       </div>
@@ -1798,7 +1798,7 @@ export default function StaffDashboard({
                               busy || !(answerDrafts[q.id] || "").trim()
                             }
                             onClick={() => submitAdminAnswer(q.id)}
-                            className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-fg disabled:opacity-50"
                           >
                             ثبت پاسخ
                           </button>
@@ -1828,7 +1828,7 @@ export default function StaffDashboard({
               </button>
             )}
             {can("products:write") && (
-              <button type="button" onClick={openCreate} className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-white">
+              <button type="button" onClick={openCreate} className="rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-fg">
                 کالای جدید
               </button>
             )}
@@ -1886,7 +1886,7 @@ export default function StaffDashboard({
               </h2>
               <button
                 type="button"
-                className="text-sm text-mute hover:text-white"
+                className="text-sm text-mute hover:text-fg"
                 onClick={() => setFormOpen(false)}
               >
                 بستن
@@ -2386,8 +2386,8 @@ export default function StaffDashboard({
                 onClick={() => setPanelTab("questions")}
                 className={`rounded-xl px-3 py-1.5 text-sm ${
                   panelTab === "questions"
-                    ? "bg-accent font-semibold text-white"
-                    : "text-mute hover:text-white"
+                    ? "bg-accent font-semibold text-fg"
+                    : "text-mute hover:text-fg"
                 }`}
               >
                 پرسش‌ها ({panelCounts.questions})
@@ -2400,8 +2400,8 @@ export default function StaffDashboard({
                 onClick={() => setPanelTab("reviews")}
                 className={`rounded-xl px-3 py-1.5 text-sm ${
                   panelTab === "reviews"
-                    ? "bg-accent font-semibold text-white"
-                    : "text-mute hover:text-white"
+                    ? "bg-accent font-semibold text-fg"
+                    : "text-mute hover:text-fg"
                 }`}
               >
                 دیدگاه‌ها ({panelCounts.reviews})
@@ -2468,7 +2468,7 @@ export default function StaffDashboard({
                             </span>
                           )}
                         </div>
-                        <p className="text-sm leading-7 text-white/90">
+                        <p className="text-sm leading-7 text-fg/90">
                           {q.body}
                         </p>
                         {(q.answers || []).map((a) => (
@@ -2508,7 +2508,7 @@ export default function StaffDashboard({
                                 busy || !(answerDrafts[q.id] || "").trim()
                               }
                               onClick={() => submitAdminAnswer(q.id)}
-                              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-fg disabled:opacity-50"
                             >
                               ثبت پاسخ
                             </button>

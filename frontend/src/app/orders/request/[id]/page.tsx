@@ -114,7 +114,7 @@ export default function CustomOrderDetailPage() {
 
   return (
     <AppShell active="orders">
-      <a href="/orders" className="text-sm text-mute hover:text-white">
+      <a href="/orders" className="text-sm text-mute hover:text-fg">
         ← بازگشت به سفارش‌ها
       </a>
 
@@ -158,8 +158,8 @@ export default function CustomOrderDetailPage() {
           <OrderTimeline timeline={order.timeline} />
 
           <section className="rounded-[22px] border border-line/80 bg-panel/50 p-5">
-            <h2 className="text-sm font-medium text-white/90">متن سفارش</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-white/85">
+            <h2 className="text-sm font-medium text-fg/90">متن سفارش</h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-fg/85">
               {order.description}
             </p>
             {(quantityHint || budgetHint) && (

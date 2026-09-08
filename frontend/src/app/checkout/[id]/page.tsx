@@ -113,7 +113,7 @@ export default function CheckoutPage() {
 
   return (
     <AppShell active="cart">
-      <a href="/orders" className="text-sm text-mute hover:text-white">
+      <a href="/orders" className="text-sm text-mute hover:text-fg">
         ← بازگشت به سفارش‌ها
       </a>
 
@@ -151,7 +151,7 @@ export default function CheckoutPage() {
                   className="flex justify-between gap-3 text-sm"
                 >
                   <div>
-                    <p className="font-medium text-white/90">{item.title}</p>
+                    <p className="font-medium text-fg/90">{item.title}</p>
                     {item.colorName && (
                       <p className="text-xs text-mute">رنگ: {item.colorName}</p>
                     )}

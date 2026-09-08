@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
@@ -27,6 +28,18 @@ const EXAMPLE_QUERIES = [
 ];
 
 export default function ShopPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-ink" />}>
+      <ShopPageInner />
+    </Suspense>
+  );
+}
+
+function ShopPageInner() {
+  const searchParams = useSearchParams();
+  const urlQuery = (searchParams.get("q") || "").trim();
+  const urlCategory = (searchParams.get("category") || "").trim();
+
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [category, setCategory] = useState<string>("");
@@ -35,6 +48,11 @@ export default function ShopPage() {
   const [error, setError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string | null>(null);
   const [titleReady, setTitleReady] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [interpretation, setInterpretation] =
+    useState<SearchInterpretation | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     const auth = getCachedAuthenticated();
@@ -45,13 +63,7 @@ export default function ShopPage() {
       setGreeting(null);
       setTitleReady(true);
     }
-    // auth === null → wait for /me so we never flash guest title for a logged-in user
   }, []);
-  const [total, setTotal] = useState(0);
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [interpretation, setInterpretation] =
-    useState<SearchInterpretation | null>(null);
-  const [method, setMethod] = useState<string | null>(null);
 
   const loadProducts = useCallback(
     async (opts?: { q?: string; category?: string }) => {
@@ -71,8 +83,7 @@ export default function ShopPage() {
           setInterpretation(data.interpretation || null);
           setMethod(data.method || "rag+vector");
           const hits = (data.products || []).slice(0, 12);
-          const category =
-            data.interpretation?.category || cat || null;
+          const hitCategory = data.interpretation?.category || cat || null;
           const brands = [
             ...new Set(
               hits.map((p: Product) => p.brand).filter(Boolean) as string[]
@@ -81,13 +92,13 @@ export default function ShopPage() {
           recentSearches.remember({
             q,
             productIds: hits.map((p: Product) => p.id).filter(Boolean),
-            category,
+            category: hitCategory,
             brands,
           });
           api
             .track("smart_search", {
               q,
-              category,
+              category: hitCategory,
               brands,
               productIds: hits.map((p: Product) => p.id).filter(Boolean),
             })
@@ -118,18 +129,6 @@ export default function ShopPage() {
 
   useEffect(() => {
     (async () => {
-      const params =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search)
-          : null;
-      const initialQ = params?.get("q")?.trim() || "";
-      const initialCat = params?.get("category")?.trim() || "";
-      if (initialQ) setQuery(initialQ);
-      if (initialCat) {
-        setCategory(initialCat);
-        recentAffinity.rememberCategory(initialCat);
-      }
-
       try {
         const [me, cats] = await Promise.all([
           api.me().catch(() => null),
@@ -149,33 +148,19 @@ export default function ShopPage() {
       } catch {
         setTitleReady(true);
       }
-      await loadProducts({
-        q: initialQ,
-        category: initialCat,
-      });
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function onSearch(e: FormEvent) {
-    e.preventDefault();
-    await loadProducts();
-  }
+  useEffect(() => {
+    setQuery(urlQuery);
+    setCategory(urlCategory);
+    if (urlCategory) recentAffinity.rememberCategory(urlCategory);
+    loadProducts({ q: urlQuery, category: urlCategory });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQuery, urlCategory]);
 
-  async function runExample(example: string) {
-    setQuery(example);
-    setCategory("");
-    await loadProducts({ q: example, category: "" });
-  }
-
-  async function selectCategory(key: string) {
-    const next = category === key ? "" : key;
-    setCategory(next);
-    if (next) {
-      recentAffinity.rememberCategory(next);
-      api.track("category_browse", { category: next }).catch(() => {});
-    }
-    await loadProducts({ category: next });
+  function runExample(example: string) {
+    window.location.href = `/shop?q=${encodeURIComponent(example)}`;
   }
 
   return (
@@ -194,60 +179,18 @@ export default function ShopPage() {
         description="بدون ساخت حساب هم می‌توانید بگردید و به سبد اضافه کنید. ورود فقط برای ثبت سفارش و پرداخت لازم است."
       />
 
-      <div className="card mb-6 animate-in-delay space-y-4">
-        <form onSubmit={onSearch} className="flex gap-3">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="مثلاً: مک‌بوک ایر دانشجویی زیر ۸۰ میلیون"
-            className="input-field flex-1"
-          />
+      <div className="mb-6 flex flex-wrap gap-2 animate-in-delay">
+        {EXAMPLE_QUERIES.map((ex) => (
           <button
-            type="submit"
-            className="shrink-0 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent-dim"
-          >
-            جست‌وجوی هوشمند
-          </button>
-        </form>
-
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLE_QUERIES.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => runExample(ex)}
-              className="chip"
-            >
-              {ex}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {categories.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-2">
-          <button
+            key={ex}
             type="button"
-            onClick={() => selectCategory("")}
-            className={`chip ${!category ? "chip-active" : ""}`}
+            onClick={() => runExample(ex)}
+            className="chip"
           >
-            همه
+            {ex}
           </button>
-          {categories.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => selectCategory(c.key)}
-              className={`chip ${category === c.key ? "chip-active" : ""}`}
-            >
-              {c.label}
-              <span className="mr-1 opacity-70" dir="ltr">
-                ({c.count})
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
 
       {answer && <div className="alert-info mb-4">{answer}</div>}
 
@@ -273,6 +216,14 @@ export default function ShopPage() {
             ? ` در «${categories.find((c) => c.key === category)?.label || category}»`
             : ""}
           {query.trim() ? ` برای جست‌وجوی هوشمند` : ""}
+          {category ? (
+            <>
+              {" · "}
+              <a href="/shop" className="text-accent hover:underline">
+                حذف فیلتر دسته
+              </a>
+            </>
+          ) : null}
         </p>
       )}
 
@@ -289,11 +240,7 @@ export default function ShopPage() {
             type="button"
             className="mt-4 block w-full text-accent hover:underline"
             onClick={() => {
-              setQuery("");
-              setCategory("");
-              setAnswer(null);
-              setInterpretation(null);
-              loadProducts({ q: "", category: "" });
+              window.location.href = "/shop";
             }}
           >
             بازگشت به همه محصولات

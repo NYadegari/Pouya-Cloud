@@ -105,7 +105,7 @@ function AuthForm() {
           }}
         />
         <div className="relative animate-in">
-          <a href="/shop" className="inline-flex items-center gap-3">
+          <a href="/" className="inline-flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-white">
               P
             </span>
@@ -130,13 +130,13 @@ function AuthForm() {
       <main className="relative flex flex-1 items-center justify-center px-5 py-12 sm:px-8">
         <div className="w-full max-w-[420px] animate-in">
           <div className="mb-8 flex items-center justify-between lg:hidden">
-            <a href="/shop" className="inline-flex items-center gap-2.5">
+            <a href="/" className="inline-flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent font-display text-sm font-bold text-white">
                 P
               </span>
               <span className="font-display text-base font-semibold">Pouya Cloud</span>
             </a>
-            <a href="/shop" className="text-sm text-mute hover:text-white">
+            <a href="/" className="text-sm text-mute hover:text-fg">
               ادامه بدون حساب
             </a>
           </div>
@@ -158,7 +158,7 @@ function AuthForm() {
                     className={`rounded-xl py-2.5 text-sm font-medium transition ${
                       mode === t.id
                         ? "bg-accent text-white shadow-sm"
-                        : "text-mute hover:text-white"
+                        : "text-mute hover:text-fg"
                     }`}
                   >
                     {t.label}
@@ -185,8 +185,8 @@ function AuthForm() {
                       onClick={() => setChannel(c.id)}
                       className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                         channel === c.id
-                          ? "bg-white/10 text-white ring-1 ring-accent/40"
-                          : "text-mute hover:text-white"
+                          ? "bg-white/10 text-fg ring-1 ring-accent/40"
+                          : "text-mute hover:text-fg"
                       }`}
                     >
                       {c.label}

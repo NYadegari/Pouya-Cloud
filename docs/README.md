@@ -23,14 +23,16 @@ docs/
 
 ## Compile LaTeX
 
+English product docs share a dark navy cover: [`_shared/pouya-cover.tex`](./_shared/pouya-cover.tex).
+
 ```bash
 # Deployment guide
 cd docs/deployment && xelatex DEPLOYMENT.tex && xelatex DEPLOYMENT.tex
 
 # Phase 1 overview
-cd docs/architecture && xelatex PHASE1_SOFTWARE_ENGINEERING.tex
+cd docs/architecture && xelatex PHASE1_SOFTWARE_ENGINEERING.tex && xelatex PHASE1_SOFTWARE_ENGINEERING.tex
 
-# Internship report
+# Internship report (university cover — not the product navy cover)
 cd docs/reports/internship && xelatex internship_report.tex && xelatex internship_report.tex
 
 # RAG guide

@@ -14,7 +14,7 @@ export function PageHeader({ eyebrow, title, description, badge, actions }: Prop
           <p className="eyebrow">{eyebrow}</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display min-h-[2.25rem] text-2xl font-semibold tracking-tight text-white sm:min-h-[2.75rem] sm:text-3xl">
+          <h1 className="font-display min-h-[2.25rem] text-2xl font-semibold tracking-tight text-fg sm:min-h-[2.75rem] sm:text-3xl">
             {title}
           </h1>
           {badge && (

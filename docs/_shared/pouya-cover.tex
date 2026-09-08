@@ -1,0 +1,87 @@
+% Pouya Cloud — shared dark navy cover page
+% Input: \input{../_shared/pouya-cover.tex}
+% Requires: tikz, xcolor, eso-pic. Compile twice not required for cover fill.
+%
+% \PouyaDarkCover
+%   {Phase}{Title}{Topics}
+%   {Document type}
+%   {Status cell — use \PouyaCoverPill{LABEL} note}
+%   {Version}{Language}{Last updated}
+%   {Footer}
+
+\makeatletter
+\@ifpackageloaded{tikz}{}{\usepackage{tikz}}
+\@ifpackageloaded{xcolor}{}{\usepackage{xcolor}}
+\@ifpackageloaded{eso-pic}{}{\usepackage{eso-pic}}
+\makeatother
+
+\definecolor{PouyaCoverInk}{HTML}{0F172A}
+\definecolor{PouyaCoverAccent}{HTML}{0D9488}
+\definecolor{PouyaCoverAccentDark}{HTML}{0F766E}
+\definecolor{PouyaCoverAccentSoft}{HTML}{CCFBF1}
+\definecolor{PouyaCoverMuted}{HTML}{64748B}
+
+\newcommand{\PouyaCoverMetaRow}[2]{%
+  \noindent
+  \makebox[3.6cm][l]{\textcolor{PouyaCoverMuted}{\sffamily\bfseries #1}}%
+  \textcolor{PouyaCoverInk}{\sffamily #2}%
+  \par\vspace{0.55em}%
+}
+\newcommand{\PouyaCoverMetaRowLast}[2]{%
+  \noindent
+  \makebox[3.6cm][l]{\textcolor{PouyaCoverMuted}{\sffamily\bfseries #1}}%
+  \textcolor{PouyaCoverInk}{\sffamily #2}%
+  \par
+}
+\newcommand{\PouyaCoverPill}[1]{%
+  {\setlength{\fboxsep}{3.5pt}%
+   \colorbox{PouyaCoverAccentSoft}{%
+     \textcolor{PouyaCoverAccentDark}{\scriptsize\bfseries\sffamily #1}%
+   }}%
+}
+
+\newcommand{\PouyaDarkCover}[9]{%
+  \begin{titlepage}%
+  \thispagestyle{empty}%
+  \AddToShipoutPictureBG*{%
+    \AtPageLowerLeft{%
+      \begin{tikzpicture}[inner sep=0pt, outer sep=0pt]
+        \fill[PouyaCoverInk] (0,0) rectangle (\paperwidth,\paperheight);
+        \fill[PouyaCoverAccent]
+          (0,0) -- (0,4.2) -- (8,2.8) -- (\paperwidth,0) -- cycle;
+        \fill[PouyaCoverAccentDark]
+          (0,0) -- (0,1.6) -- (14,0.6) -- (\paperwidth,0) -- cycle;
+        \node[anchor=north west, text=white, font=\LARGE\bfseries\sffamily]
+          at (2.2,\paperheight-2.2)
+          {POUYA CLOUD};
+        \node[anchor=north west, text=PouyaCoverAccentSoft, font=\small\sffamily]
+          at (2.2,\paperheight-3.0)
+          {INTELLIGENT HYBRID MARKETPLACE};
+      \end{tikzpicture}%
+    }%
+  }%
+  \vspace*{4.8cm}%
+  {\color{white}%
+    \noindent{\sffamily\fontsize{28}{34}\selectfont\bfseries #1}\\[0.35em]
+    \noindent{\sffamily\fontsize{26}{32}\selectfont\bfseries #2}\\[0.75em]
+    \noindent{\sffamily\Large #3}\\[1.1em]
+  }%
+  \noindent
+  \colorbox{white}{%
+    \begin{minipage}{0.92\textwidth}
+      \vspace{0.85em}%
+      \hspace{0.6em}%
+      \begin{minipage}{0.94\textwidth}
+        \PouyaCoverMetaRow{Document type}{#4}%
+        \PouyaCoverMetaRow{Status}{#5}%
+        \PouyaCoverMetaRow{Version}{#6}%
+        \PouyaCoverMetaRow{Language}{#7}%
+        \PouyaCoverMetaRowLast{Last updated}{#8}%
+      \end{minipage}%
+      \vspace{0.85em}%
+    \end{minipage}%
+  }%
+  \vfill
+  \noindent{\color{PouyaCoverAccentSoft}\sffamily\small #9}%
+  \end{titlepage}%
+}

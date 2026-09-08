@@ -2,19 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Default = light. Toggle adds .dark on <html> (store + staff). */
 :root {
+  color-scheme: light;
+  --ink: 245 246 248;
+  --panel: 255 255 255;
+  --sidebar: 255 255 255;
+  --line: 226 232 240;
+  --mute: 100 116 139;
+  --fg: 15 23 42;
+  --accent: 14 165 233;
+  --accent-dim: 2 132 199;
+  --warm: 249 115 22;
+  --warm-dim: 234 88 12;
+  --success: 16 185 129;
+  --danger: 239 68 68;
+}
+
+.dark {
   color-scheme: dark;
-  --ink: #0e1628;
-  --panel: #1e293b;
-  --sidebar: #16213b;
-  --line: #334155;
-  --mute: #94a3b8;
-  --accent: #0ea5e9;
-  --accent-dim: #0284c7;
-  --warm: #f97316;
-  --warm-dim: #ea580c;
-  --success: #10b981;
-  --danger: #ef4444;
+  --ink: 14 22 40;
+  --panel: 30 41 59;
+  --sidebar: 22 33 59;
+  --line: 51 65 85;
+  --mute: 148 163 184;
+  --fg: 255 255 255;
+  --accent: 14 165 233;
+  --accent-dim: 2 132 199;
+  --warm: 249 115 22;
+  --warm-dim: 234 88 12;
+  --success: 16 185 129;
+  --danger: 239 68 68;
 }
 
 html,
@@ -23,14 +41,20 @@ body {
 }
 
 body {
-  @apply bg-ink text-white antialiased;
-  background-color: var(--ink);
+  @apply bg-ink text-fg antialiased;
+  background-color: rgb(var(--ink));
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(14, 165, 233, 0.06), transparent),
+    linear-gradient(180deg, rgb(var(--ink)) 0%, rgb(var(--panel)) 100%);
+  background-attachment: fixed;
+}
+
+html.dark body {
   background-image:
     radial-gradient(ellipse 80% 50% at 50% -20%, rgba(14, 165, 233, 0.08), transparent),
     radial-gradient(ellipse 45% 35% at 0% 100%, rgba(249, 115, 22, 0.07), transparent),
     radial-gradient(ellipse 40% 40% at 100% 100%, rgba(14, 165, 233, 0.04), transparent),
     linear-gradient(165deg, #0e1628 0%, #111827 45%, #0e1628 100%);
-  background-attachment: fixed;
 }
 
 @layer components {
@@ -39,16 +63,16 @@ body {
   }
 
   .card {
-    @apply rounded-2xl border border-line/70 bg-panel/80 p-5;
+    @apply rounded-2xl border border-line/70 bg-panel p-5 shadow-sm;
   }
 
   .stat-card {
-    @apply rounded-2xl border border-line/70 bg-panel/80 p-5 transition hover:border-accent/30;
+    @apply rounded-2xl border border-line/70 bg-panel p-5 transition hover:border-accent/30;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-line bg-ink/60 px-4 py-3 text-sm
-      outline-none transition placeholder:text-mute/50
+    @apply w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg
+      outline-none transition placeholder:text-mute/70
       focus:border-accent/50 focus:ring-2 focus:ring-accent/20;
   }
 
@@ -60,7 +84,7 @@ body {
 
   .btn-ghost {
     @apply rounded-xl border border-line px-4 py-2.5 text-sm text-mute
-      transition hover:border-warm/40 hover:text-white;
+      transition hover:border-warm/40 hover:text-fg;
   }
 
   .btn-warm {
@@ -80,7 +104,7 @@ body {
 
   .sidebar-link {
     @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-mute
-      transition hover:bg-panel/60 hover:text-white;
+      transition hover:bg-ink hover:text-fg;
   }
 
   .sidebar-link-active {
@@ -92,7 +116,11 @@ body {
   }
 
   .alert-error {
-    @apply rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-red-300;
+    @apply rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-red-600;
+  }
+
+  .dark .alert-error {
+    @apply text-red-300;
   }
 
   .alert-info {
@@ -100,12 +128,16 @@ body {
   }
 
   .alert-success {
-    @apply rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-emerald-300;
+    @apply rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-emerald-700;
+  }
+
+  .dark .alert-success {
+    @apply text-emerald-300;
   }
 
   .chip {
-    @apply rounded-full border border-line/70 bg-panel/50 px-3 py-1 text-[11px] text-mute
-      transition hover:border-warm/40 hover:text-white;
+    @apply rounded-full border border-line/70 bg-panel px-3 py-1 text-[11px] text-mute
+      transition hover:border-warm/40 hover:text-fg;
   }
 
   .chip-active {
@@ -114,7 +146,7 @@ body {
 
   .badge-warm {
     @apply rounded-full border border-warm/30 bg-warm/15 px-2.5 py-0.5
-      text-[10px] font-medium text-orange-200;
+      text-[10px] font-medium text-warm;
   }
 
   .data-table {
@@ -130,7 +162,7 @@ body {
   }
 
   .data-table tr:hover td {
-    @apply bg-panel/40;
+    @apply bg-ink/60;
   }
 }
 
@@ -142,6 +174,30 @@ body {
   .animate-in-delay {
     animation: rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
   }
+
+  .hero-fade {
+    animation: heroFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .hero-fade-delay {
+    animation-delay: 0.07s;
+  }
+
+  .hero-fade-delay-2 {
+    animation-delay: 0.14s;
+  }
+
+  .hero-progress {
+    animation: heroProgress 5s linear both;
+  }
+
+  .stagger-in {
+    animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .float-soft {
+    animation: floatSoft 5s ease-in-out infinite;
+  }
 }
 
 @keyframes rise {
@@ -152,5 +208,35 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes heroFade {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroProgress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes floatSoft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
   }
 }
